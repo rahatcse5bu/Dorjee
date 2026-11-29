@@ -311,6 +311,9 @@ const en = {
   "memo.thanks": "Please bring this memo when collecting your order.",
   "memo.signature": "Authorised signature",
   "memo.paid": "Paid",
+  "memo.paper": "Paper size",
+  "memo.receipt": "{size} mm receipt",
+  "memo.receiptHint": "For thermal receipt printers. In the print window, pick your receipt printer and set margins to None.",
   "memo.cutHere": "Cut here",
   "memo.madeWith": "Memo by Dorjee",
 
@@ -1082,6 +1085,9 @@ const bn: Record<TranslationKey, string> = {
   "memo.thanks": "অর্ডার নেওয়ার সময় এই মেমোটি সঙ্গে আনুন।",
   "memo.signature": "অনুমোদিত স্বাক্ষর",
   "memo.paid": "পরিশোধিত",
+  "memo.paper": "কাগজের মাপ",
+  "memo.receipt": "{size} মিমি রসিদ",
+  "memo.receiptHint": "থার্মাল রসিদ প্রিন্টারের জন্য। প্রিন্ট উইন্ডোতে আপনার রসিদ প্রিন্টার বেছে নিন এবং মার্জিন None করুন।",
   "memo.cutHere": "এখানে কাটুন",
   "memo.madeWith": "মেমো: Dorjee",
 

@@ -1,0 +1,174 @@
+"use client";
+
+import { ReactNode } from "react";
+import { MeasurementValue } from "./MeasurementField";
+import { TranslationKey, useI18n } from "../../lib/i18n";
+import { Customer, dueAmount, formatOrderNo, Order, OrderItem, orderItems, payable } from "../../lib/orders";
+
+export type ReceiptWidth = "80mm" | "58mm";
+
+/** Printable width of each roll: 80 mm paper prints 72 mm, 58 mm paper prints 48 mm. */
+export const RECEIPT_PRINT_WIDTH_MM: Record<ReceiptWidth, number> = { "80mm": 72, "58mm": 48 };
+
+interface Shop {
+  name: string;
+  phone?: string;
+  address?: string;
+}
+
+/**
+ * The memo for thermal receipt printers. Black and white only, since thermal
+ * printers can't print colour and light tints come out as grey smudges.
+ */
+export function ReceiptMemo({
+  order,
+  customer,
+  shop,
+  width,
+  showCustomerCopy,
+}: {
+  order: Order;
+  customer: Customer | null;
+  shop: Shop;
+  width: ReceiptWidth;
+  showCustomerCopy: boolean;
+}) {
+  const { t, money, date, num, lang } = useI18n();
+  // Letter-spacing breaks Bangla conjuncts apart, so it is for English only.
+  const spaced = (wide: string) => (lang === "en" ? `uppercase ${wide}` : "");
+  const items = orderItems(order);
+  const due = dueAmount(order);
+  const narrow = width === "58mm";
+  const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
+
+  const rule = <div className="my-1.5 border-t border-dashed border-black" />;
+  const row = (label: ReactNode, value: ReactNode, strong = false) => (
+    <div className={`flex justify-between gap-2 ${strong ? "font-bold" : ""}`}>
+      <span>{label}</span>
+      <span className="text-right">{value}</span>
+    </div>
+  );
+
+  const fabricLine = (item: OrderItem) => {
+    const parts = [
+      item.fabricSource ? t(item.fabricSource === "customer" ? "item.source.customer" : "item.source.shop") : null,
+      item.fabric,
+      item.color,
+    ].filter(Boolean);
+    return (
+      <>
+        {parts.length > 0 && <p className="text-[0.85em] text-black">{parts.join(" · ")}</p>}
+        {item.styleNotes && <p className="text-[0.85em] text-black">{item.styleNotes}</p>}
+      </>
+    );
+  };
+
+  const heading = (copy: TranslationKey) => (
+    <>
+      <div className="text-center">
+        <p className={`font-bold leading-tight text-black ${narrow ? "text-[1.25em]" : "text-[1.45em]"}`}>{shop.name}</p>
+        {shop.address && <p className="text-black">{shop.address}</p>}
+        {shop.phone && <p className="text-black">{shop.phone}</p>}
+      </div>
+      <p className={`my-1.5 bg-black py-0.5 text-center text-[0.9em] font-bold text-white ${spaced("tracking-[0.2em]")}`}>{t(copy)}</p>
+      <div className="flex items-end justify-between gap-2">
+        <span className="text-[0.85em]">{t("memo.orderNo")}</span>
+        <span className={`font-mono font-bold leading-none ${narrow ? "text-[1.5em]" : "text-[1.8em]"}`}>{formatOrderNo(order)}</span>
+      </div>
+      {rule}
+      {row(t("orders.col.customer"), <span className="font-bold">{customer?.name ?? "—"}</span>)}
+      {row(t("common.phone"), customer?.phone ?? "—")}
+      {row(t("memo.date"), date(order.createdAt))}
+      {row(t("memo.delivery"), <span className="font-bold">{date(order.deliveryDate)}</span>)}
+      {rule}
+    </>
+  );
+
+  return (
+    <div
+      className="receipt bg-white font-mono leading-snug text-black"
+      style={{ width: `${RECEIPT_PRINT_WIDTH_MM[width]}mm`, fontSize: narrow ? "10.5px" : "12px" }}
+    >
+      {showCustomerCopy && (
+        <>
+          {heading("memo.customerCopy")}
+          {items.map((item, index) => (
+            <div key={index} className="py-0.5">
+              <div className="flex justify-between gap-2">
+                <span className="font-bold">
+                  {num(index + 1)}. {item.clothType}
+                </span>
+                <span className="font-bold">{money(item.price * item.quantity)}</span>
+              </div>
+              <p className="text-[0.85em] text-black">
+                {num(item.quantity)} × {money(item.price)}
+              </p>
+              {fabricLine(item)}
+            </div>
+          ))}
+          {rule}
+          {row(t("orderForm.subtotal"), money(order.amount))}
+          {(order.discount ?? 0) > 0 && row(t("orderForm.discount").replace(" (৳)", ""), `−${money(order.discount ?? 0)}`)}
+          {row(t("orderForm.payable"), money(payable(order)), true)}
+          {row(t("orders.paid"), money(order.paidAmount ?? 0))}
+          <div className={`mt-1 flex justify-between gap-2 bg-black px-1.5 py-1 font-bold text-white ${narrow ? "text-[1.15em]" : "text-[1.3em]"}`}>
+            <span>{t("orderForm.due")}</span>
+            <span>{money(due)}</span>
+          </div>
+          {paidInFull && (
+            <p className={`mx-auto mt-2 w-fit border-2 border-black px-3 py-0.5 text-center text-[1.2em] font-bold text-black ${spaced("tracking-[0.25em]")}`}>
+              {t("memo.paid")}
+            </p>
+          )}
+          {order.notes && (
+            <p className="mt-2 text-black">
+              <span className="font-bold">{t("common.notes")}:</span> {order.notes}
+            </p>
+          )}
+          <p className="mt-2 text-center text-[0.85em] text-black">{t("memo.thanks")}</p>
+          <p className="mx-auto mt-5 w-3/4 border-t border-black pt-0.5 text-center text-[0.85em] text-black">{t("memo.signature")}</p>
+
+          {/* Cut line */}
+          <p className="my-3 flex items-center gap-1 text-[0.8em] text-black">
+            <span>✂</span>
+            <span className="flex-1 border-t border-dashed border-black" />
+            <span className={spaced("tracking-widest")}>{t("memo.cutHere")}</span>
+            <span className="w-3 border-t border-dashed border-black" />
+          </p>
+        </>
+      )}
+
+      {heading("memo.tailorCopy")}
+      {items.map((item, index) => {
+        const measurements = Object.entries(item.measurements ?? {});
+        return (
+          <div key={index} className="mb-2 border border-black p-1.5">
+            <p className="flex justify-between gap-2 font-bold text-black">
+              <span className={narrow ? "text-[1.1em]" : "text-[1.2em]"}>{item.clothType}</span>
+              {item.quantity > 1 && <span className="bg-black px-1.5 text-white">× {num(item.quantity)}</span>}
+            </p>
+            {fabricLine(item)}
+            {measurements.length > 0 && (
+              <div className={`mt-1 grid gap-x-2 gap-y-0.5 ${narrow ? "grid-cols-2" : "grid-cols-3"}`}>
+                {measurements.map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-1 border-b border-dotted border-black">
+                    <span className="truncate">{label}</span>
+                    <span className="font-bold">
+                      <MeasurementValue value={value} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {order.notes && (
+        <p className="text-black">
+          <span className="font-bold">{t("common.notes")}:</span> {order.notes}
+        </p>
+      )}
+      <p className={`mt-2 text-center text-[0.8em] text-black ${spaced("tracking-widest")}`}>{t("memo.madeWith")}</p>
+    </div>
+  );
+}

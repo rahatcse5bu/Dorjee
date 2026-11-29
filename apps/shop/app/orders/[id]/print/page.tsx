@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound } from "lucide-react";
 import { ItemFabricDetails } from "../../../../components/orders/OrderBits";
+import { ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
 import { apiRequest } from "../../../../lib/api";
@@ -19,6 +20,11 @@ interface Shop {
   phone?: string;
   address?: string;
 }
+
+type Paper = "a4" | ReceiptWidth;
+const PAPERS: Paper[] = ["a4", "80mm", "58mm"];
+const PAPER_KEY = "dorjee_memo_paper";
+const PX_PER_MM = 96 / 25.4;
 
 // One accent per garment on the workshop copy, so tailors can tell items apart at a glance.
 const ACCENTS = [
@@ -39,6 +45,31 @@ export default function PrintMemoPage() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [failed, setFailed] = useState(false);
+  // A4 sheet, or a roll for a thermal receipt printer; the shop's last choice is remembered.
+  const [paper, setPaper] = useState<Paper>("a4");
+  const receiptRef = useRef<HTMLDivElement>(null);
+  const [receiptMm, setReceiptMm] = useState(200);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(PAPER_KEY) as Paper | null;
+    if (saved && PAPERS.includes(saved)) setPaper(saved);
+  }, []);
+
+  function choosePaper(next: Paper) {
+    setPaper(next);
+    window.localStorage.setItem(PAPER_KEY, next);
+  }
+
+  // A receipt prints as one strip: the page is exactly as long as the receipt.
+  useEffect(() => {
+    const el = receiptRef.current;
+    if (!el) return;
+    const measure = () => setReceiptMm(Math.ceil(el.getBoundingClientRect().height / PX_PER_MM) + 8);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [paper, order, shop]);
 
   useEffect(() => {
     void (async () => {
@@ -150,18 +181,60 @@ export default function PrintMemoPage() {
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-ink/[0.04] py-6 print:bg-white print:py-0">
-      <div className="no-print mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-2 px-4">
-        <Link href={`/orders/${order._id}`} className={btnSecondary}>
-          <ArrowLeft className="h-4 w-4" />
-          {t("common.back")}
-        </Link>
+  const toolbar = (
+    <div className="no-print mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-2 px-4">
+      <Link href={`/orders/${order._id}`} className={btnSecondary}>
+        <ArrowLeft className="h-4 w-4" />
+        {t("common.back")}
+      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label={t("memo.paper")} className="flex rounded-xl border border-ink/15 bg-white p-1">
+          {PAPERS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={paper === option}
+              onClick={() => choosePaper(option)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                paper === option ? "bg-teal text-white" : "text-ink/60 hover:text-ink"
+              }`}
+            >
+              {option === "a4" ? "A4" : t("memo.receipt", { size: option.replace("mm", "") })}
+            </button>
+          ))}
+        </div>
         <button type="button" className={btnPrimary} onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
           {t("common.print")}
         </button>
       </div>
+    </div>
+  );
+
+  if (paper !== "a4") {
+    return (
+      <div className="min-h-screen bg-ink/[0.04] py-6 print:bg-white print:py-0">
+        {/* The roll's width, and a page exactly as long as the receipt. */}
+        <style>{`@media print { @page { size: ${paper} ${receiptMm}mm; margin: 0; } }`}</style>
+        {toolbar}
+        <p className="no-print mx-auto mb-3 max-w-md px-4 text-center text-xs text-ink/50">{t("memo.receiptHint")}</p>
+        <div className="flex justify-center print:block">
+          <div
+            ref={receiptRef}
+            className="bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none print:ring-0"
+            style={{ width: paper, padding: "4mm" }}
+          >
+            <ReceiptMemo order={order} customer={customer} shop={shop} width={paper} showCustomerCopy={showCustomerCopy} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-ink/[0.04] py-6 print:bg-white print:py-0">
+      {toolbar}
 
       <div className="memo mx-auto max-w-[210mm] space-y-0 px-4 text-ink print:max-w-none print:px-0">
         {/* Customer copy (has prices, so only for users who can see money) */}

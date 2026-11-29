@@ -160,7 +160,9 @@ main > section {
   }
   /* Keep the memo's colors when printing (browsers drop backgrounds by default). */
   .memo,
-  .memo * {
+  .memo *,
+  .receipt,
+  .receipt * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
