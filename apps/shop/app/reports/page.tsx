@@ -26,8 +26,7 @@ import {
   orderItems,
   payable,
   StaffMember,
-  STATUS_STYLE,
-} from "../../lib/orders";
+  STATUS_STYLE, priceParts } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
 import { useSession } from "../../lib/session";
 
@@ -235,12 +234,17 @@ export default function StatisticsPage() {
     for (const o of created) byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;
 
     const byType: Record<string, { pieces: number; revenue: number }> = {};
+    // Billed split into making charges (mojuri) and fabric sold, before discounts.
+    const split = { making: 0, fabric: 0 };
     for (const o of billable) {
       for (const item of orderItems(o)) {
         if (filters.clothType && item.clothType !== filters.clothType) continue;
         const entry = (byType[item.clothType] ??= { pieces: 0, revenue: 0 });
         entry.pieces += item.quantity || 1;
         entry.revenue += (item.price ?? 0) * (item.quantity || 1);
+        const parts = priceParts(item);
+        split.making += parts.making * (item.quantity || 1);
+        split.fabric += parts.fabric * (item.quantity || 1);
       }
     }
 
@@ -283,6 +287,7 @@ export default function StatisticsPage() {
       onTime,
       byStatus,
       byType,
+      split,
       byMethod,
       team,
       byCustomer,
@@ -345,7 +350,15 @@ export default function StatisticsPage() {
     { label: t("stats.kpi.orders"), value: num(stats.created.length), desc: t("stats.kpi.ordersDesc", { n: stats.pieces }), icon: ClipboardList },
     ...(canSeeMoney
       ? [
-          { label: t("stats.kpi.billed"), value: money(stats.billed), desc: t("stats.kpi.billedDesc"), icon: TrendingUp },
+          {
+            label: t("stats.kpi.billed"),
+            value: money(stats.billed),
+            desc:
+              stats.split.fabric > 0
+                ? t("stats.kpi.billedSplit", { making: money(stats.split.making), fabric: money(stats.split.fabric) })
+                : t("stats.kpi.billedDesc"),
+            icon: TrendingUp,
+          },
           { label: t("stats.kpi.collected"), value: money(stats.collected), desc: t("stats.kpi.collectedDesc", { n: stats.paymentCount }), icon: Wallet },
           { label: t("stats.kpi.avg"), value: money(stats.avg), desc: t("stats.kpi.avgDesc"), icon: BarChart3 },
           { label: t("stats.kpi.due"), value: money(stats.due), desc: t("stats.kpi.dueDesc"), icon: Wallet, warn: stats.due > 0 },

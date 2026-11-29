@@ -2,7 +2,7 @@
 
 import { Smartphone } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
-import { daysUntilDelivery, hasFabricDetails, OPEN_STATUSES, Order, OrderItem, ORDER_STATUSES } from "../../lib/orders";
+import { daysUntilDelivery, hasFabricDetails, OPEN_STATUSES, Order, OrderItem, ORDER_STATUSES, priceParts } from "../../lib/orders";
 import { StatusBadge } from "../ui";
 
 export function DeliveryLabel({ order }: { order: Order }) {
@@ -94,5 +94,23 @@ export function FromCustomerBadge({ compact = false }: { compact?: boolean }) {
       <Smartphone className="h-3 w-3" />
       {!compact && t("app.fromCustomer")}
     </span>
+  );
+}
+
+/**
+ * An item's price per piece split into making charge and fabric, e.g.
+ * "Making charge ৳500 + Fabric ৳750 (3 yd × ৳250)". Nothing for items without a fabric price.
+ */
+export function PriceBreakdown({ item, className = "" }: { item: OrderItem; className?: string }) {
+  const { t, money, num } = useI18n();
+  const parts = priceParts(item);
+  if (parts.fabric <= 0) return null;
+  return (
+    <p className={`text-xs text-ink/60 ${className}`}>
+      {t("price.making")} {money(parts.making)} + {t("price.fabricShort")} {money(parts.fabric)}
+      {parts.fabricQty && parts.fabricRate !== undefined ? (
+        <span className="text-ink/45"> ({t("price.yardsAt", { qty: num(parts.fabricQty), rate: money(parts.fabricRate) })})</span>
+      ) : null}
+    </p>
   );
 }

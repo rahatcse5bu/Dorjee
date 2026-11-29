@@ -68,7 +68,15 @@ export function savedForType(catalog: Catalog, customer: Customer | null | undef
 
 export interface OrderItem {
   clothType: string;
+  /** Per piece: making charge + fabric price when split. */
   price: number;
+  /** Making charge (mojuri) per piece. */
+  makingCharge?: number;
+  /** Fabric price per piece, when the shop supplies the fabric. */
+  fabricPrice?: number;
+  /** Fabric length per piece (yards) and rate, when the fabric price came from them. */
+  fabricQty?: number;
+  fabricRate?: number;
   quantity: number;
   measurements?: Measurements;
   /** Whose cloth it is: the customer's own or the shop's. */
@@ -165,6 +173,31 @@ export const STATUS_STYLE: Record<string, { dot: string; badge: string }> = {
 
 export function formatOrderNo(order: Pick<Order, "_id" | "orderNo">) {
   return order.orderNo ? `#${String(order.orderNo).padStart(4, "0")}` : `#${order._id.slice(-6).toUpperCase()}`;
+}
+
+/**
+ * An item's price split into making charge and fabric, per piece. Items saved
+ * before the split count their whole price as the making charge.
+ */
+export function priceParts(item: Pick<OrderItem, "price" | "makingCharge" | "fabricPrice" | "fabricQty" | "fabricRate">) {
+  const split = item.makingCharge !== undefined || item.fabricPrice !== undefined;
+  return {
+    making: split ? item.makingCharge ?? 0 : item.price ?? 0,
+    fabric: split ? item.fabricPrice ?? 0 : 0,
+    fabricQty: item.fabricQty,
+    fabricRate: item.fabricRate,
+  };
+}
+
+/** Making charge and fabric totals across an order's items. */
+export function orderPriceTotals(items: OrderItem[]) {
+  return items.reduce(
+    (sum, item) => {
+      const parts = priceParts(item);
+      return { making: sum.making + parts.making * item.quantity, fabric: sum.fabric + parts.fabric * item.quantity };
+    },
+    { making: 0, fabric: 0 },
+  );
 }
 
 export function orderItems(order: Order): OrderItem[] {

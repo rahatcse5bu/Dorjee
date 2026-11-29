@@ -3,7 +3,7 @@
 import { ReactNode } from "react";
 import { MeasurementValue } from "./MeasurementField";
 import { TranslationKey, useI18n } from "../../lib/i18n";
-import { Customer, dueAmount, formatOrderNo, Order, OrderItem, orderItems, payable } from "../../lib/orders";
+import { Customer, dueAmount, formatOrderNo, Order, OrderItem, orderItems, orderPriceTotals, payable, priceParts } from "../../lib/orders";
 
 export type ReceiptWidth = "80mm" | "58mm";
 
@@ -37,6 +37,7 @@ export function ReceiptMemo({
   // Letter-spacing breaks Bangla conjuncts apart, so it is for English only.
   const spaced = (wide: string) => (lang === "en" ? `uppercase ${wide}` : "");
   const items = orderItems(order);
+  const split = orderPriceTotals(items);
   const due = dueAmount(order);
   const narrow = width === "58mm";
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
@@ -103,10 +104,20 @@ export function ReceiptMemo({
               <p className="text-[0.85em] text-black">
                 {num(item.quantity)} × {money(item.price)}
               </p>
+              {priceParts(item).fabric > 0 && (
+                <p className="text-[0.85em] text-black">
+                  {t("price.making")} {money(priceParts(item).making)} + {t("price.fabricShort")} {money(priceParts(item).fabric)}
+                  {priceParts(item).fabricQty && priceParts(item).fabricRate !== undefined
+                    ? ` (${t("price.yardsAt", { qty: num(priceParts(item).fabricQty!), rate: money(priceParts(item).fabricRate!) })})`
+                    : ""}
+                </p>
+              )}
               {fabricLine(item)}
             </div>
           ))}
           {rule}
+          {split.fabric > 0 && row(t("price.totalMaking"), money(split.making))}
+          {split.fabric > 0 && row(t("price.totalFabric"), money(split.fabric))}
           {row(t("orderForm.subtotal"), money(order.amount))}
           {(order.discount ?? 0) > 0 && row(t("orderForm.discount").replace(" (৳)", ""), `−${money(order.discount ?? 0)}`)}
           {row(t("orderForm.payable"), money(payable(order)), true)}

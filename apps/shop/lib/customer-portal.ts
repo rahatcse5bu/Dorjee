@@ -43,6 +43,10 @@ export interface PortalOrderItem {
   clothType: string;
   quantity: number;
   price: number;
+  makingCharge?: number | null;
+  fabricPrice?: number | null;
+  fabricQty?: number | null;
+  fabricRate?: number | null;
   measurements?: Measurements;
   fabricSource: "customer" | "shop" | null;
   fabric: string | null;

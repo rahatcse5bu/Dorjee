@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound } from "lucide-react";
-import { ItemFabricDetails } from "../../../../components/orders/OrderBits";
+import { ItemFabricDetails, PriceBreakdown } from "../../../../components/orders/OrderBits";
 import { ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
 import { apiRequest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
-import { Customer, dueAmount, formatOrderNo, Order, orderItems, payable } from "../../../../lib/orders";
+import { Customer, dueAmount, formatOrderNo, Order, orderItems, orderPriceTotals, payable } from "../../../../lib/orders";
 import { usePermissions } from "../../../../lib/permissions";
 import { useSession } from "../../../../lib/session";
 
@@ -101,6 +101,7 @@ export default function PrintMemoPage() {
   }
 
   const items = orderItems(order);
+  const split = orderPriceTotals(items);
   const due = dueAmount(order);
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
 
@@ -265,6 +266,7 @@ export default function PrintMemoPage() {
                             </span>
                             <div className="min-w-0">
                               <p className="font-semibold text-ink">{item.clothType}</p>
+                              <PriceBreakdown item={item} />
                               <ItemFabricDetails item={item} variant="print" />
                             </div>
                           </div>
@@ -287,6 +289,18 @@ export default function PrintMemoPage() {
                   )}
                 </div>
                 <dl className="w-72 space-y-1.5 rounded-2xl bg-paper p-4 text-sm ring-1 ring-brass/20">
+                  {split.fabric > 0 && (
+                    <>
+                      <div className="flex justify-between text-ink/55">
+                        <dt>{t("price.totalMaking")}</dt>
+                        <dd>{money(split.making)}</dd>
+                      </div>
+                      <div className="flex justify-between border-b border-dashed border-brass/30 pb-1.5 text-ink/55">
+                        <dt>{t("price.totalFabric")}</dt>
+                        <dd>{money(split.fabric)}</dd>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between">
                     <dt className="text-ink/65">{t("orderForm.subtotal")}</dt>
                     <dd className="font-medium">{money(order.amount)}</dd>

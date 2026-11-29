@@ -38,6 +38,10 @@ export class OrdersService {
     orderItems?: Array<{
       clothType?: string;
       price?: number;
+      makingCharge?: number;
+      fabricPrice?: number;
+      fabricQty?: number;
+      fabricRate?: number;
       quantity?: number;
       measurements?: Record<string, string | number | boolean>;
       fabricSource?: string;
@@ -47,11 +51,36 @@ export class OrdersService {
       styleNotes?: string;
     }>,
   ) {
+    const round2 = (n: number) => Math.round(n * 100) / 100;
     return (orderItems ?? [])
-      .filter((item) => item.clothType && typeof item.price === "number")
+      .filter((item) => item.clothType && (typeof item.price === "number" || typeof item.makingCharge === "number"))
+      .map((item) => {
+        // With a making charge / fabric split, the server works out the price
+        // so the parts and the total can never disagree.
+        const split = typeof item.makingCharge === "number" || typeof item.fabricPrice === "number" || typeof item.fabricQty === "number";
+        const hasLength = typeof item.fabricQty === "number" && typeof item.fabricRate === "number" && item.fabricQty > 0;
+        const fabricPrice = hasLength ? round2(item.fabricQty! * item.fabricRate!) : round2(item.fabricPrice ?? 0);
+        const makingCharge = round2(item.makingCharge ?? 0);
+        return {
+          ...item,
+          ...(split
+            ? {
+                makingCharge,
+                fabricPrice,
+                fabricQty: hasLength ? item.fabricQty : undefined,
+                fabricRate: hasLength ? item.fabricRate : undefined,
+                price: round2(makingCharge + fabricPrice),
+              }
+            : { price: item.price as number, makingCharge: undefined, fabricPrice: undefined, fabricQty: undefined, fabricRate: undefined }),
+        };
+      })
       .map((item) => ({
         clothType: item.clothType as string,
-        price: item.price as number,
+        price: item.price,
+        makingCharge: item.makingCharge,
+        fabricPrice: item.fabricPrice,
+        fabricQty: item.fabricQty,
+        fabricRate: item.fabricRate,
         quantity: item.quantity ?? 1,
         measurements: item.measurements ?? {},
         fabricSource: item.fabricSource || undefined,
@@ -163,6 +192,7 @@ export class OrdersService {
     items: Array<{
       clothType: string;
       price: number;
+      makingCharge?: number;
       quantity: number;
       measurements: Record<string, string | number | boolean>;
       fabricSource?: string;

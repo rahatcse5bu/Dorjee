@@ -239,6 +239,12 @@ export class BackupService {
         .map((item) => ({
           clothType: str(item.clothType, 80) ?? "—",
           price: Math.max(num(item.price) ?? 0, 0),
+          // The making charge / fabric split, kept when the backup has it.
+          ...Object.fromEntries(
+            (["makingCharge", "fabricPrice", "fabricQty", "fabricRate"] as const)
+              .map((key) => [key, num(item[key])] as const)
+              .filter(([, value]) => value !== undefined && value >= 0),
+          ),
           quantity: Math.max(Math.round(num(item.quantity) ?? 1), 1),
           measurements: cleanMeasurements(item.measurements),
           fabricSource: (FABRIC_SOURCES as readonly string[]).includes(String(item.fabricSource)) ? item.fabricSource : undefined,

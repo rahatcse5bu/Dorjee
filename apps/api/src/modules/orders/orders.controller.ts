@@ -28,7 +28,10 @@ function withoutFinancials<T extends OrderLike>(order: T): T {
   const { amount: _a, discount: _d, paidAmount: _p, payments: _pay, ...rest } = order;
   return {
     ...rest,
-    orderItems: (order.orderItems ?? []).map(({ price: _price, ...item }) => item),
+    // Fabric length stays: tailors need it. The money parts go.
+    orderItems: (order.orderItems ?? []).map(
+      ({ price: _price, makingCharge: _m, fabricPrice: _f, fabricRate: _r, ...item }) => item,
+    ),
   } as unknown as T;
 }
 

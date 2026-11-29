@@ -201,7 +201,9 @@ export class CustomerPortalService {
       for (const item of items) {
         const known = fromOrders.get(item.clothType) ?? {};
         if (!known.measurements && nonEmpty(item.measurements)) known.measurements = item.measurements;
-        if (known.price === undefined && item.price > 0) known.price = item.price;
+        // The making charge (mojuri) only: this time the customer may bring their own fabric.
+        const making = "makingCharge" in item && typeof item.makingCharge === "number" ? item.makingCharge : item.price;
+        if (known.price === undefined && making > 0) known.price = making;
         fromOrders.set(item.clothType, known);
       }
     }
@@ -319,6 +321,8 @@ export class CustomerPortalService {
       return {
         clothType: garment.clothType,
         price: garment.lastPrice,
+        // The shop adds the fabric price, if any, when it confirms the order.
+        makingCharge: garment.lastPrice,
         quantity: item.quantity,
         measurements: garment.measurements,
         fabricSource: item.fabricSource,
@@ -407,6 +411,10 @@ export class CustomerPortalService {
         clothType: item.clothType,
         quantity: item.quantity ?? 1,
         price: item.price ?? 0,
+        makingCharge: "makingCharge" in item ? item.makingCharge ?? null : null,
+        fabricPrice: "fabricPrice" in item ? item.fabricPrice ?? null : null,
+        fabricQty: "fabricQty" in item ? item.fabricQty ?? null : null,
+        fabricRate: "fabricRate" in item ? item.fabricRate ?? null : null,
         measurements: item.measurements ?? {},
         fabricSource: "fabricSource" in item ? item.fabricSource ?? null : null,
         fabric: "fabric" in item ? item.fabric ?? null : null,

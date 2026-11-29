@@ -20,7 +20,7 @@ import {
 import { DraftItem, draftsToItems, ItemsEditor, itemToDraft } from "../../../components/orders/ItemsEditor";
 import { AssigneeSelect } from "../../../components/orders/AssigneeSelect";
 import { MeasurementValue } from "../../../components/orders/MeasurementField";
-import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails } from "../../../components/orders/OrderBits";
+import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, PriceBreakdown } from "../../../components/orders/OrderBits";
 import { useToast } from "../../../components/Toast";
 import {
   Alert,
@@ -51,6 +51,7 @@ import {
   Catalog,
   EMPTY_CATALOG,
   normalizeCatalog,
+  orderPriceTotals,
 } from "../../../lib/orders";
 import { usePermissions } from "../../../lib/permissions";
 import { errorMessage, useSession } from "../../../lib/session";
@@ -301,6 +302,8 @@ export default function OrderDetailPage() {
     (canSeeAmounts && (Number(details.discount) || 0) !== (order.discount ?? 0)) ||
     details.notes !== (order.notes ?? "");
 
+  const splitTotals = orderPriceTotals(orderItems(order));
+
   return (
     <section className="space-y-5">
       {/* Header */}
@@ -390,6 +393,7 @@ export default function OrderDetailPage() {
                         </p>
                       )}
                     </div>
+                    {canSeeAmounts && <PriceBreakdown item={item} className="mt-0.5 text-right" />}
                     <ItemFabricDetails item={item} />
                     {measurements.length > 0 && (
                       <dl className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -537,6 +541,18 @@ export default function OrderDetailPage() {
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink/45">{t("order.summary")}</p>
             {canSeeAmounts && (
             <dl className="space-y-2 text-sm">
+              {splitTotals.fabric > 0 && (
+                <>
+                  <div className="flex justify-between text-ink/55">
+                    <dt>{t("price.totalMaking")}</dt>
+                    <dd>{money(splitTotals.making)}</dd>
+                  </div>
+                  <div className="flex justify-between text-ink/55">
+                    <dt>{t("price.totalFabric")}</dt>
+                    <dd>{money(splitTotals.fabric)}</dd>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-ink/65">
                 <dt>{t("orderForm.subtotal")}</dt>
                 <dd>{money(order.amount)}</dd>

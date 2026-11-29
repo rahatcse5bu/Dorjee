@@ -12,6 +12,7 @@ import {
   labelsForType,
   measurementRows,
   OrderItem,
+  priceParts,
   rowsToMeasurements,
   savedForType,
 } from "../../lib/orders";
@@ -21,7 +22,12 @@ import { NewClothTypePanel } from "./NewClothTypePanel";
 
 export interface DraftItem {
   clothType: string;
-  price: string;
+  /** Making charge (mojuri) per piece. */
+  making: string;
+  /** Fabric price per piece; worked out from yards × rate when both are filled. */
+  fabricPrice: string;
+  fabricQty: string;
+  fabricRate: string;
   quantity: string;
   rows: Array<{ label: string; value: string }>;
   fabricSource: "" | "customer" | "shop";
@@ -37,7 +43,10 @@ const EMPTY_DETAILS = { fabricSource: "" as const, fabric: "", color: "", colorH
 export function newDraftItem(catalog: Catalog, customer: Customer | null | undefined, clothType: string): DraftItem {
   return {
     clothType,
-    price: "",
+    making: "",
+    fabricPrice: "",
+    fabricQty: "",
+    fabricRate: "",
     quantity: "1",
     rows: measurementRows(labelsForType(catalog, clothType), savedForType(catalog, customer, clothType)),
     ...EMPTY_DETAILS,
@@ -47,7 +56,16 @@ export function newDraftItem(catalog: Catalog, customer: Customer | null | undef
 export function itemToDraft(item: OrderItem, catalog: Catalog): DraftItem {
   return {
     clothType: item.clothType,
-    price: item.price === undefined ? "" : String(item.price),
+    ...(() => {
+      const parts = priceParts(item);
+      const str = (n?: number) => (n === undefined || n === null ? "" : String(n));
+      return {
+        making: item.price === undefined ? "" : str(parts.making),
+        fabricPrice: parts.fabric ? str(parts.fabric) : "",
+        fabricQty: str(parts.fabricQty),
+        fabricRate: str(parts.fabricRate),
+      };
+    })(),
     quantity: String(item.quantity || 1),
     rows: measurementRows(labelsForType(catalog, item.clothType), item.measurements),
     fabricSource: item.fabricSource ?? "",
@@ -81,6 +99,21 @@ function retarget(item: DraftItem, clothType: string, catalog: Catalog, customer
   return { ...item, clothType, rows: [...measurementRows(newLabels, values), ...customRows] };
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const filled = (v: string) => v.trim() !== "";
+
+/** Yards × rate when both are filled, otherwise the fabric price typed in (0 when empty). */
+export function draftFabricPrice(d: Pick<DraftItem, "fabricPrice" | "fabricQty" | "fabricRate" | "fabricSource">) {
+  if (d.fabricSource === "customer") return 0;
+  if (filled(d.fabricQty) && filled(d.fabricRate)) return round2(Number(d.fabricQty) * Number(d.fabricRate));
+  return filled(d.fabricPrice) ? Number(d.fabricPrice) : 0;
+}
+
+/** Price per piece: making charge + fabric. */
+export function draftUnitPrice(d: DraftItem) {
+  return round2((Number(d.making) || 0) + (draftFabricPrice(d) || 0));
+}
+
 export type ItemValidationError = "orderForm.errItems" | "orderForm.errClothType" | "orderForm.errPrice" | "orderForm.errQty";
 
 /** Converts editor drafts into API items, or returns the first validation problem. */
@@ -89,14 +122,20 @@ export function draftsToItems(drafts: DraftItem[]): OrderItem[] | ItemValidation
   const items: OrderItem[] = [];
   for (const draft of drafts) {
     const clothType = draft.clothType.trim();
-    const price = draft.price.trim() === "" ? NaN : Number(draft.price);
+    const making = draft.making.trim() === "" ? NaN : Number(draft.making);
+    const fabricPrice = draftFabricPrice(draft);
+    const byLength = draft.fabricSource !== "customer" && filled(draft.fabricQty) && filled(draft.fabricRate);
     const quantity = Number(draft.quantity || 1);
     if (!clothType) return "orderForm.errClothType";
-    if (Number.isNaN(price) || price < 0) return "orderForm.errPrice";
+    if (Number.isNaN(making) || making < 0 || Number.isNaN(fabricPrice) || fabricPrice < 0) return "orderForm.errPrice";
+    if (byLength && (Number(draft.fabricQty) < 0 || Number(draft.fabricRate) < 0)) return "orderForm.errPrice";
     if (!Number.isInteger(quantity) || quantity < 1) return "orderForm.errQty";
     items.push({
       clothType,
-      price,
+      price: round2(making + fabricPrice),
+      makingCharge: making,
+      fabricPrice,
+      ...(byLength ? { fabricQty: Number(draft.fabricQty), fabricRate: Number(draft.fabricRate) } : {}),
       quantity,
       measurements: rowsToMeasurements(draft.rows),
       fabricSource: draft.fabricSource || undefined,
@@ -110,7 +149,7 @@ export function draftsToItems(drafts: DraftItem[]): OrderItem[] | ItemValidation
 }
 
 export function draftsTotal(drafts: DraftItem[]) {
-  return drafts.reduce((sum, d) => sum + (Number(d.price) || 0) * (Number(d.quantity) || 1), 0);
+  return drafts.reduce((sum, d) => sum + draftUnitPrice(d) * (Number(d.quantity) || 1), 0);
 }
 
 export function ItemsEditor({
@@ -153,7 +192,9 @@ export function ItemsEditor({
   return (
     <div className="space-y-3">
       {items.map((item, index) => {
-        const lineTotal = (Number(item.price) || 0) * (Number(item.quantity) || 1);
+        const fabricPrice = draftFabricPrice(item);
+        const lineTotal = draftUnitPrice(item) * (Number(item.quantity) || 1);
+        const byLength = filled(item.fabricQty) && filled(item.fabricRate);
         return (
           <div key={index} className="rounded-xl border border-ink/10 bg-paper/50 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -223,7 +264,7 @@ export function ItemsEditor({
 
             <div className="grid grid-cols-6 gap-2">
               <label className="col-span-6 sm:col-span-3">
-                <span className="sr-only">{t("orderForm.clothType")}</span>
+                <span className="mb-1 block truncate text-[11px] font-medium text-ink/55">{t("orderForm.clothType")}</span>
                 <input
                   className={inputClass}
                   placeholder={t("orderForm.clothType")}
@@ -233,19 +274,21 @@ export function ItemsEditor({
                 />
               </label>
               <label className="col-span-4 sm:col-span-2">
-                <span className="sr-only">{t("orderForm.price")}</span>
+                <span className="mb-1 block truncate text-[11px] font-medium text-ink/55">{t("price.making")} <span className="text-ink/35">({t("price.perPiece")})</span></span>
                 <input
                   className={inputClass}
-                  placeholder={t("orderForm.price")}
+                  placeholder={`${t("price.making")} (৳)`}
+                  title={`${t("price.making")} · ${t("price.perPiece")}`}
                   type="number"
                   inputMode="decimal"
                   min={0}
-                  value={item.price}
-                  onChange={(e) => update(index, { price: e.target.value })}
+                  step={0.01}
+                  value={item.making}
+                  onChange={(e) => update(index, { making: e.target.value })}
                 />
               </label>
               <label className="col-span-2 sm:col-span-1">
-                <span className="sr-only">{t("orderForm.qty")}</span>
+                <span className="mb-1 block truncate text-[11px] font-medium text-ink/55">{t("orderForm.qty")}</span>
                 <input
                   className={inputClass}
                   placeholder={t("orderForm.qty")}
@@ -257,6 +300,69 @@ export function ItemsEditor({
                 />
               </label>
             </div>
+
+            {/* Fabric price: only when the shop supplies the fabric */}
+            {item.fabricSource === "customer" ? (
+              <p className="mt-2 text-[11px] text-ink/45">{t("price.ownFabric")}</p>
+            ) : (
+              <div className="mt-2 rounded-lg bg-brass/[0.06] p-2.5 ring-1 ring-inset ring-brass/15">
+                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="text-[11px] font-semibold text-[#8a5f28]">{t("price.fabric")}</span>
+                  <span className="text-[10px] text-ink/45">{t("price.fabricHint")}</span>
+                </div>
+                <div className="grid grid-cols-[1fr_auto_1fr_auto_1.2fr] items-center gap-x-1.5 gap-y-0.5">
+                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.yards")}</span>
+                  <span />
+                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.rate")}</span>
+                  <span />
+                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.fabric")} ({t("price.perPiece")})</span>
+                  <input
+                    className={`${inputClass} py-2`}
+                    aria-label={t("price.yards")}
+                    placeholder={t("price.yards")}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={item.fabricQty}
+                    onChange={(e) => update(index, { fabricQty: e.target.value })}
+                  />
+                  <span className="text-xs text-ink/40">×</span>
+                  <input
+                    className={`${inputClass} py-2`}
+                    aria-label={t("price.rate")}
+                    placeholder={t("price.rate")}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={item.fabricRate}
+                    onChange={(e) => update(index, { fabricRate: e.target.value })}
+                  />
+                  <span className="text-xs text-ink/40">=</span>
+                  <input
+                    className={`${inputClass} py-2 font-semibold ${byLength ? "bg-ink/[0.03]" : ""}`}
+                    aria-label={t("price.fabric")}
+                    placeholder={`${t("price.fabricShort")} (৳)`}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    readOnly={byLength}
+                    value={byLength ? String(fabricPrice) : item.fabricPrice}
+                    onChange={(e) => update(index, { fabricPrice: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
+
+            {(Number(item.making) > 0 || fabricPrice > 0) && (
+              <p className="mt-1.5 text-right text-[11px] text-ink/55">
+                {t("price.making")} {money(Number(item.making) || 0)}
+                {fabricPrice > 0 && <> + {t("price.fabricShort")} {money(fabricPrice)}</>}
+                {(Number(item.quantity) || 1) > 1 && <> · × {item.quantity}</>}
+              </p>
+            )}
 
             {/* Measurements */}
             <div className="mt-3">

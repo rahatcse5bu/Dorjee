@@ -169,6 +169,14 @@ export default function CustomerOrderPage() {
                       </p>
                     )}
                     {item.styleNotes && <p className="mt-0.5 text-xs text-ink/55">{item.styleNotes}</p>}
+                    {(item.fabricPrice ?? 0) > 0 && (
+                      <p className="mt-0.5 text-xs text-ink/55">
+                        {t("price.making")} {money(item.makingCharge ?? 0)} + {t("price.fabricShort")} {money(item.fabricPrice ?? 0)}
+                        {item.fabricQty && item.fabricRate != null
+                          ? ` (${t("price.yardsAt", { qty: num(item.fabricQty), rate: money(item.fabricRate) })})`
+                          : ""}
+                      </p>
+                    )}
                   </div>
                   {item.price > 0 && <span className="shrink-0 text-sm font-semibold text-ink">{money(item.price * item.quantity)}</span>}
                 </div>

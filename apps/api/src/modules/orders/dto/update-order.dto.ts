@@ -56,6 +56,29 @@ class UpdateOrderItemDto {
   @IsString()
   @MaxLength(500)
   styleNotes?: string;
+
+  // Price split: making charge (mojuri) and fabric price, each per piece.
+  // When either is sent, the item's price is their sum.
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  makingCharge?: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  fabricPrice?: number;
+
+  // Fabric bought by length, e.g. 3 yards at ৳250: then fabricPrice = fabricQty × fabricRate.
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  fabricQty?: number;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  fabricRate?: number;
 }
 
 export class UpdateOrderDto {

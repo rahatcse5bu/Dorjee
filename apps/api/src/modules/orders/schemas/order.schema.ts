@@ -31,6 +31,21 @@ class OrderItem {
   @Prop({ required: true, min: 1, default: 1 })
   quantity!: number;
 
+  // Price split, per piece: making charge (mojuri) + fabric price = price.
+  // Absent on items saved before the split; their whole price is the making charge.
+  @Prop({ type: Number, min: 0 })
+  makingCharge?: number;
+
+  @Prop({ type: Number, min: 0 })
+  fabricPrice?: number;
+
+  // Fabric length per piece and its rate, when the fabric price was worked out from them.
+  @Prop({ type: Number, min: 0 })
+  fabricQty?: number;
+
+  @Prop({ type: Number, min: 0 })
+  fabricRate?: number;
+
   @Prop({ type: Object, default: {} })
   measurements!: Record<string, string | number | boolean>;
 
