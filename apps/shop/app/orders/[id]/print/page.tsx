@@ -106,56 +106,74 @@ export default function PrintMemoPage() {
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
 
   /** The coloured band across the top of each copy. */
-  const header = (copyLabel: string, tone: "teal" | "brass") => (
-    <div
-      className={`relative overflow-hidden px-6 py-5 text-white ${
-        tone === "teal" ? "bg-gradient-to-br from-teal via-[#146f79] to-[#0f4250]" : "bg-gradient-to-br from-brass via-[#9a6f35] to-[#6e4a1c]"
-      }`}
-    >
-      {/* Decorative thread loops and scissors */}
-      <svg className="pointer-events-none absolute -right-6 -top-8 h-40 w-40 text-white/10" viewBox="0 0 100 100" fill="none" aria-hidden>
-        <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
-        <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" />
-      </svg>
-      <Scissors className="pointer-events-none absolute bottom-2 right-40 h-14 w-14 -rotate-12 text-white/10" aria-hidden />
+  // Customer copy: a solid teal band. Workshop copy: the same teal as a light
+  // tint, so the two copies are clearly different at a glance.
+  const HEADER = {
+    solid: {
+      band: "bg-gradient-to-br from-teal via-[#146f79] to-[#0f4250] text-white",
+      deco: "text-white/10",
+      badge: "bg-white/15 ring-white/30 text-white",
+      name: "text-white",
+      sub: "text-white/80",
+      pill: "bg-white text-teal",
+      label: "text-white/70",
+      number: "text-white",
+    },
+    soft: {
+      band: "bg-gradient-to-br from-teal/[0.22] via-teal/[0.12] to-teal/[0.05] text-[#0f4250] ring-1 ring-inset ring-teal/15",
+      deco: "text-teal/20",
+      badge: "bg-teal text-white ring-teal/40",
+      name: "text-[#0f4250]",
+      sub: "text-[#0f4250]/70",
+      pill: "bg-teal text-white",
+      label: "text-teal/80",
+      number: "text-[#0f4250]",
+    },
+  } as const;
 
-      <div className="relative flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl font-bold ring-1 ring-white/30">
-            {shop.name.trim()[0]?.toUpperCase()}
-          </span>
-          <div className="min-w-0">
-            <p className="text-2xl font-bold leading-tight text-white">{shop.name}</p>
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-white/80">
-              {shop.address && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />
-                  {shop.address}
-                </span>
-              )}
-              {shop.phone && (
-                <span className="inline-flex items-center gap-1">
-                  <Phone className="h-3 w-3" />
-                  {shop.phone}
-                </span>
-              )}
-            </p>
+  const header = (copyLabel: string, tone: keyof typeof HEADER) => {
+    const c = HEADER[tone];
+    return (
+      <div className={`relative overflow-hidden px-6 py-5 ${c.band}`}>
+        {/* Decorative thread loops and scissors */}
+        <svg className={`pointer-events-none absolute -right-6 -top-8 h-40 w-40 ${c.deco}`} viewBox="0 0 100 100" fill="none" aria-hidden>
+          <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
+          <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" />
+        </svg>
+        <Scissors className={`pointer-events-none absolute bottom-2 right-40 h-14 w-14 -rotate-12 ${c.deco}`} aria-hidden />
+
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold ring-1 ${c.badge}`}>
+              {shop.name.trim()[0]?.toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className={`text-2xl font-bold leading-tight ${c.name}`}>{shop.name}</p>
+              <p className={`mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs ${c.sub}`}>
+                {shop.address && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    {shop.address}
+                  </span>
+                )}
+                {shop.phone && (
+                  <span className="inline-flex items-center gap-1">
+                    <Phone className="h-3 w-3" />
+                    {shop.phone}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            <span className={`inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${c.pill}`}>{copyLabel}</span>
+            <p className={`mt-1.5 text-[11px] uppercase tracking-wider ${c.label}`}>{t("memo.orderNo")}</p>
+            <p className={`font-mono text-2xl font-bold leading-none ${c.number}`}>{formatOrderNo(order)}</p>
           </div>
         </div>
-        <div className="shrink-0 text-right">
-          <span
-            className={`inline-block rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${
-              tone === "teal" ? "text-teal" : "text-[#6e4a1c]"
-            }`}
-          >
-            {copyLabel}
-          </span>
-          <p className="mt-1.5 text-[11px] uppercase tracking-wider text-white/70">{t("memo.orderNo")}</p>
-          <p className="font-mono text-2xl font-bold leading-none text-white">{formatOrderNo(order)}</p>
-        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const tile = (icon: ReactNode, label: string, value: ReactNode, tone: string) => (
     <div className={`rounded-xl px-3 py-2 ${tone}`}>
@@ -242,7 +260,7 @@ export default function PrintMemoPage() {
         {showCustomerCopy && (
           <>
             <section className="memo-section overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none">
-              {header(t("memo.customerCopy"), "teal")}
+              {header(t("memo.customerCopy"), "solid")}
               <div className="h-1 bg-gradient-to-r from-brass via-coral to-teal" />
               {meta}
 
@@ -353,8 +371,8 @@ export default function PrintMemoPage() {
 
         {/* Workshop copy: measurements, no prices */}
         <section className="memo-section overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none">
-          {header(t("memo.tailorCopy"), "brass")}
-          <div className="h-1 bg-gradient-to-r from-teal via-coral to-brass" />
+          {header(t("memo.tailorCopy"), "soft")}
+          <div className="h-1 bg-teal/70" />
           {meta}
 
           <div className="grid gap-3 px-6 pt-4">
