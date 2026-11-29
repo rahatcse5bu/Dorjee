@@ -52,7 +52,7 @@ export function NewOrderModal({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [addingCustomer, setAddingCustomer] = useState(false);
-  const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
+  const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", address: "" });
 
   const [items, setItems] = useState<DraftItem[]>([]);
   const [deliveryDate, setDeliveryDate] = useState(defaultDeliveryDate());
@@ -72,6 +72,7 @@ export function NewOrderModal({
     setError("");
     setQuery("");
     setAddingCustomer(false);
+    setNewCustomer({ name: "", phone: "", address: "" });
     setDeliveryDate(defaultDeliveryDate());
     setAssignedTo("");
     setDiscount("");
@@ -140,12 +141,19 @@ export function NewOrderModal({
     try {
       const created = await apiRequest<Customer>(
         `/shops/${shopId}/customers`,
-        { method: "POST", body: JSON.stringify({ name: newCustomer.name.trim(), phone: newCustomer.phone.trim() }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: newCustomer.name.trim(),
+            phone: newCustomer.phone.trim(),
+            address: newCustomer.address.trim(),
+          }),
+        },
         token,
       );
       setCustomers((prev) => [created, ...prev]);
       setAddingCustomer(false);
-      setNewCustomer({ name: "", phone: "" });
+      setNewCustomer({ name: "", phone: "", address: "" });
       selectCustomer(created);
     } catch (err) {
       setError(errorMessage(err, t("common.somethingWrong")));
@@ -253,6 +261,7 @@ export function NewOrderModal({
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{customer.name}</p>
                     <p className="text-xs text-ink/55">{customer.phone}</p>
+                    {customer.address && <p className="truncate text-xs text-ink/45">{customer.address}</p>}
                   </div>
                 </div>
                 {!presetCustomer && (
@@ -299,6 +308,12 @@ export function NewOrderModal({
                     <Check className="h-4 w-4" />
                     {t("common.add")}
                   </button>
+                  <input
+                    className={`${inputClass} sm:col-span-3`}
+                    placeholder={`${t("common.address")} (${t("common.optional")})`}
+                    value={newCustomer.address}
+                    onChange={(e) => setNewCustomer((p) => ({ ...p, address: e.target.value }))}
+                  />
                 </div>
               </div>
             ) : (
@@ -355,6 +370,7 @@ export function NewOrderModal({
                         setNewCustomer({
                           name: looksLikePhone ? "" : query.trim(),
                           phone: looksLikePhone ? query.trim() : "",
+                          address: "",
                         });
                       }}
                       className="flex w-full items-center gap-2 border-t border-ink/10 px-4 py-2.5 text-left text-sm font-semibold text-teal hover:bg-teal/5"
