@@ -71,6 +71,11 @@ export class CustomerPortalService {
     return { accessToken, customer: { _id: String(account._id), phone: account.phone, name: account.name } };
   }
 
+  /** A fresh token for a signed-in customer (the guard has already checked the account). */
+  refresh(signedIn: SignedInCustomer) {
+    return this.issue(signedIn);
+  }
+
   /** Checks a password with a lock after repeated failures. Throws on a wrong password. */
   private async verifyPassword(account: CustomerAccountDocument, password: string) {
     if (account.lockedUntil && account.lockedUntil.getTime() > Date.now()) {

@@ -4,7 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { CreditCard, DatabaseBackup, Lock } from "lucide-react";
-import { getShopToken } from "../lib/auth";
+import { AuthUser, getShopToken, setShopAuth } from "../lib/auth";
+import { useSessionRefresh } from "../lib/session-refresh";
 import { useI18n } from "../lib/i18n";
 import { NotificationsProvider } from "../lib/notifications";
 import { moduleForPath, PermissionsProvider, usePermissions } from "../lib/permissions";
@@ -63,6 +64,7 @@ export function PageShell({ children }: { children: ReactNode }) {
 
   return (
     <PermissionsProvider>
+      <KeepSignedIn />
       <SubscriptionAccessProvider>
       {isBarePage(pathname) ? (
         <PermissionGate pathname={pathname}>{children}</PermissionGate>
@@ -76,6 +78,16 @@ export function PageShell({ children }: { children: ReactNode }) {
       </SubscriptionAccessProvider>
     </PermissionsProvider>
   );
+}
+
+/** Renews the staff sign-in in the background so an active user isn't logged out. */
+function KeepSignedIn() {
+  useSessionRefresh<{ accessToken: string; user: AuthUser }>({
+    getToken: getShopToken,
+    path: "/auth/refresh",
+    save: (result) => setShopAuth(result.accessToken, result.user),
+  });
+  return null;
 }
 
 /** Blocks pages whose module the user can't view, and every page but paying once the subscription ends. */

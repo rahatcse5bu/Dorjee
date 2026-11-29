@@ -4,10 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import { Languages, LogOut } from "lucide-react";
-import { clearCustomerAuth, getCustomerToken } from "../lib/customer-auth";
+import { clearCustomerAuth, CustomerAuthResponse, getCustomerToken, setCustomerAuth } from "../lib/customer-auth";
+import { useSessionRefresh } from "../lib/session-refresh";
 import { useI18n } from "../lib/i18n";
 
 const PUBLIC = ["/my/login", "/my/join"];
+
+/** Renews the customer's sign-in in the background while they use the app. */
+function KeepSignedIn() {
+  useSessionRefresh<CustomerAuthResponse>({ getToken: getCustomerToken, path: "/customer/auth/refresh", save: setCustomerAuth });
+  return null;
+}
 
 /** The customer app's frame: its own sign-in, a slim header, and a phone-width column. */
 export function CustomerShell({ children }: { children: ReactNode }) {
@@ -42,6 +49,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      <KeepSignedIn />
       <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/my" className="flex items-center gap-2">

@@ -36,6 +36,13 @@ export class AuthController {
     return this.authService.bootstrapAdmin(dto);
   }
 
+  /** Renews the signed-in user's token; the apps call it while in use. */
+  @Post("refresh")
+  @UseGuards(JwtAuthGuard)
+  refresh(@CurrentUser() user: AuthUser) {
+    return this.authService.refresh(user.sub);
+  }
+
   @Get("me")
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: AuthUser) {

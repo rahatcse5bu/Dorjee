@@ -20,6 +20,14 @@ export class CustomerPortalController {
     return this.portal.join(dto);
   }
 
+  /** Renews the customer's sign-in; the customer app calls it while in use. */
+  @Post("auth/refresh")
+  @HttpCode(200)
+  @UseGuards(CustomerAuthGuard)
+  refresh(@CurrentCustomer() customer: SignedInCustomer) {
+    return this.portal.refresh(customer);
+  }
+
   @Get("me")
   @UseGuards(CustomerAuthGuard)
   me(@CurrentCustomer() customer: SignedInCustomer) {

@@ -74,6 +74,7 @@ export class AuthService {
     return this.issueTokens(user._id.toString(), user.role, user.shopId ?? undefined, {
       name: user.name,
       email: user.email,
+      tokenVersion: user.tokenVersion ?? 0,
     });
   }
 
@@ -121,18 +122,42 @@ export class AuthService {
     return this.issueTokens(user.id, user.role, undefined);
   }
 
+  /**
+   * A fresh token for a signed-in user, with their current role and shop. The
+   * apps call this while in use, so an active user stays signed in.
+   */
+  async refresh(userId: string) {
+    const user = await this.usersService.findSessionUser(userId);
+    if (!user || user.active === false) throw new UnauthorizedException("Please sign in again");
+    return this.issueTokens(String(user._id), user.role, user.shopId ?? undefined, {
+      name: user.name,
+      email: user.email,
+      tokenVersion: user.tokenVersion ?? 0,
+    });
+  }
+
   private issueTokens(
     userId: string,
     role: UserRole,
     shopId?: string,
-    profile: { name?: string; email?: string } = {},
+    profile: { name?: string; email?: string; tokenVersion?: number } = {},
   ) {
+    const { tokenVersion = 0, ...shown } = profile;
     const payload = { sub: userId, role, shopId };
-    const accessToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_ACCESS_SECRET ?? "change_me_access",
-      expiresIn: process.env.JWT_ACCESS_EXPIRES ?? "15m",
-    });
+    const accessToken = this.jwtService.sign(
+      { ...payload, tv: tokenVersion },
+      {
+        secret: process.env.JWT_ACCESS_SECRET ?? "change_me_access",
+        expiresIn: `${sessionDays()}d`,
+      },
+    );
 
-    return { accessToken, user: { ...payload, ...profile } };
+    return { accessToken, user: { ...payload, ...shown } };
   }
+}
+
+/** How long a sign-in lasts without being renewed (default 30 days). */
+function sessionDays() {
+  const days = Number(process.env.SESSION_DAYS);
+  return Number.isFinite(days) && days >= 1 && days <= 365 ? Math.round(days) : 30;
 }

@@ -27,6 +27,11 @@ export class User {
   // Disabled accounts cannot log in.
   @Prop({ default: true })
   active?: boolean;
+
+  // Part of every sign-in token; bumped to sign the user out everywhere
+  // (password reset, account disabled).
+  @Prop({ default: 0 })
+  tokenVersion?: number;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
