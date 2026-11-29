@@ -165,8 +165,13 @@ export function ReceiptMemo({
                 </span>
               </p>
               <p className="flex justify-between gap-2 font-bold text-black">
-                <span className={narrow ? "text-[1.1em]" : "text-[1.2em]"}>{item.clothType}</span>
-                {item.quantity > 1 && <span className="bg-black px-1.5 text-white">× {num(item.quantity)}</span>}
+                <span className={`min-w-0 ${narrow ? "text-[1.1em]" : "text-[1.2em]"}`}>
+                  {item.clothType}{" "}
+                  <span className="text-[0.8em] font-normal">
+                    ({customer?.name ?? "—"}, {customer?.phone ?? "—"})
+                  </span>
+                </span>
+                {item.quantity > 1 && <span className="shrink-0 bg-black px-1.5 text-white">× {num(item.quantity)}</span>}
               </p>
               {fabricLine(item)}
               {measurements.length > 0 && (

@@ -416,17 +416,18 @@ export default function PrintMemoPage() {
                     <div className={`flex items-center gap-2 px-2 py-1 ${accent.soft}`}>
                       <span className={`text-[9px] font-bold uppercase tracking-wider ${accent.text}`}>{t("memo.tailorCopy")}</span>
                       <span className="font-mono text-sm font-bold text-ink">{formatOrderNo(order)}</span>
-                      <span className="ml-auto truncate text-[10px] text-ink/55">
-                        {customer?.name ?? ""} · {date(order.deliveryDate)}
-                      </span>
+                      <span className="ml-auto truncate text-[10px] text-ink/55">{date(order.deliveryDate)}</span>
                     </div>
                     <div className="flex px-2 pb-1.5 pt-1">
                       <div className={`w-1 shrink-0 ${accent.bar}`} />
                       <div className="min-w-0 flex-1 pl-2">
                         <div className="flex items-center justify-between gap-2">
-                          <p className={`flex items-center gap-1.5 text-sm font-bold ${accent.text}`}>
+                          <p className={`flex flex-wrap items-center gap-x-1.5 text-sm font-bold ${accent.text}`}>
                             <Ruler className="h-3.5 w-3.5" />
-                            {item.clothType}
+                            <span>{item.clothType}</span>
+                            <span className="text-[10px] font-normal text-ink/55">
+                              ({customer?.name ?? "—"}, {customer?.phone ?? "—"})
+                            </span>
                           </p>
                           {item.quantity > 1 && (
                             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${accent.bar}`}>
