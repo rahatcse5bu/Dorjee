@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Printer, Scissors } from "lucide-react";
+import { ReactNode, useEffect, useState } from "react";
+import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound } from "lucide-react";
 import { ItemFabricDetails } from "../../../../components/orders/OrderBits";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
@@ -19,6 +19,14 @@ interface Shop {
   phone?: string;
   address?: string;
 }
+
+// One accent per garment on the workshop copy, so tailors can tell items apart at a glance.
+const ACCENTS = [
+  { bar: "bg-teal", soft: "bg-teal/[0.07]", text: "text-teal", ring: "ring-teal/25" },
+  { bar: "bg-coral", soft: "bg-coral/[0.07]", text: "text-coral", ring: "ring-coral/25" },
+  { bar: "bg-brass", soft: "bg-brass/[0.09]", text: "text-brass", ring: "ring-brass/30" },
+  { bar: "bg-violet-600", soft: "bg-violet-600/[0.07]", text: "text-violet-700", ring: "ring-violet-600/25" },
+];
 
 export default function PrintMemoPage() {
   const params = useParams<{ id: string }>();
@@ -63,39 +71,82 @@ export default function PrintMemoPage() {
 
   const items = orderItems(order);
   const due = dueAmount(order);
+  const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
 
-  const header = (copyLabel: string) => (
-    <div className="flex items-start justify-between gap-4 border-b-2 border-ink pb-3">
-      <div>
-        <p className="text-xl font-bold text-ink">{shop.name}</p>
-        {shop.address && <p className="text-xs text-ink/70">{shop.address}</p>}
-        {shop.phone && <p className="text-xs text-ink/70">{shop.phone}</p>}
-      </div>
-      <div className="text-right">
-        <p className="inline-block rounded border border-ink px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">{copyLabel}</p>
-        <p className="mt-1 font-mono text-lg font-bold">{formatOrderNo(order)}</p>
+  /** The coloured band across the top of each copy. */
+  const header = (copyLabel: string, tone: "teal" | "brass") => (
+    <div
+      className={`relative overflow-hidden px-6 py-5 text-white ${
+        tone === "teal" ? "bg-gradient-to-br from-teal via-[#146f79] to-[#0f4250]" : "bg-gradient-to-br from-brass via-[#9a6f35] to-[#6e4a1c]"
+      }`}
+    >
+      {/* Decorative thread loops and scissors */}
+      <svg className="pointer-events-none absolute -right-6 -top-8 h-40 w-40 text-white/10" viewBox="0 0 100 100" fill="none" aria-hidden>
+        <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
+        <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" />
+      </svg>
+      <Scissors className="pointer-events-none absolute bottom-2 right-40 h-14 w-14 -rotate-12 text-white/10" aria-hidden />
+
+      <div className="relative flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl font-bold ring-1 ring-white/30">
+            {shop.name.trim()[0]?.toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="text-2xl font-bold leading-tight text-white">{shop.name}</p>
+            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-white/80">
+              {shop.address && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3 w-3" />
+                  {shop.address}
+                </span>
+              )}
+              {shop.phone && (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="h-3 w-3" />
+                  {shop.phone}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <span
+            className={`inline-block rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${
+              tone === "teal" ? "text-teal" : "text-[#6e4a1c]"
+            }`}
+          >
+            {copyLabel}
+          </span>
+          <p className="mt-1.5 text-[11px] uppercase tracking-wider text-white/70">{t("memo.orderNo")}</p>
+          <p className="font-mono text-2xl font-bold leading-none text-white">{formatOrderNo(order)}</p>
+        </div>
       </div>
     </div>
   );
 
+  const tile = (icon: ReactNode, label: string, value: ReactNode, tone: string) => (
+    <div className={`rounded-xl px-3 py-2 ${tone}`}>
+      <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[inherit] opacity-80">
+        {icon}
+        {label}
+      </p>
+      <p className="mt-0.5 truncate text-sm font-bold text-ink">{value}</p>
+    </div>
+  );
+
   const meta = (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-4">
-      <div>
-        <p className="text-[11px] text-ink/55">{t("orders.col.customer")}</p>
-        <p className="font-semibold">{customer?.name ?? "—"}</p>
-      </div>
-      <div>
-        <p className="text-[11px] text-ink/55">{t("common.phone")}</p>
-        <p className="font-semibold">{customer?.phone ?? "—"}</p>
-      </div>
-      <div>
-        <p className="text-[11px] text-ink/55">{t("memo.date")}</p>
-        <p className="font-semibold">{date(order.createdAt)}</p>
-      </div>
-      <div>
-        <p className="text-[11px] text-ink/55">{t("memo.delivery")}</p>
-        <p className="font-semibold">{date(order.deliveryDate)}</p>
-      </div>
+    <div className="grid grid-cols-2 gap-2 px-6 pt-4 sm:grid-cols-4">
+      {tile(<UserRound className="h-3 w-3" />, t("orders.col.customer"), customer?.name ?? "—", "bg-teal/[0.08] text-teal")}
+      {tile(<Phone className="h-3 w-3" />, t("common.phone"), customer?.phone ?? "—", "bg-sky-500/[0.08] text-sky-700")}
+      {tile(<CalendarDays className="h-3 w-3" />, t("memo.date"), date(order.createdAt), "bg-brass/[0.12] text-[#8a5f28]")}
+      {tile(<Truck className="h-3 w-3" />, t("memo.delivery"), date(order.deliveryDate), "bg-coral/[0.09] text-coral")}
+    </div>
+  );
+
+  const notes = order.notes && (
+    <div className="mx-6 mt-4 rounded-xl border-l-4 border-brass bg-brass/[0.07] px-4 py-2.5 text-sm">
+      <span className="font-semibold text-[#8a5f28]">{t("common.notes")}:</span> {order.notes}
     </div>
   );
 
@@ -112,104 +163,157 @@ export default function PrintMemoPage() {
         </button>
       </div>
 
-      <div className="mx-auto max-w-[210mm] bg-white p-8 text-ink shadow-sm print:max-w-none print:p-0 print:shadow-none">
+      <div className="memo mx-auto max-w-[210mm] space-y-0 px-4 text-ink print:max-w-none print:px-0">
         {/* Customer copy (has prices, so only for users who can see money) */}
         {showCustomerCopy && (
-        <>
-        <section>
-          {header(t("memo.customerCopy"))}
-          {meta}
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-y border-ink/30 text-left text-xs">
-                <th className="py-1.5">{t("memo.item")}</th>
-                <th className="py-1.5 text-right">{t("orderForm.qty")}</th>
-                <th className="py-1.5 text-right">{t("memo.rate")}</th>
-                <th className="py-1.5 text-right">{t("memo.total")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={index} className="border-b border-ink/10">
-                  <td className="py-1.5">
-                    {item.clothType}
-                    <ItemFabricDetails item={item} variant="print" />
-                  </td>
-                  <td className="py-1.5 text-right">{num(item.quantity)}</td>
-                  <td className="py-1.5 text-right">{money(item.price)}</td>
-                  <td className="py-1.5 text-right">{money(item.price * item.quantity)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="mt-3 flex justify-end">
-            <dl className="w-64 space-y-1 text-sm">
-              <div className="flex justify-between">
-                <dt>{t("orderForm.subtotal")}</dt>
-                <dd>{money(order.amount)}</dd>
-              </div>
-              {(order.discount ?? 0) > 0 && (
-                <div className="flex justify-between">
-                  <dt>{t("orderForm.discount").replace(" (৳)", "")}</dt>
-                  <dd>−{money(order.discount ?? 0)}</dd>
-                </div>
-              )}
-              <div className="flex justify-between font-semibold">
-                <dt>{t("orderForm.payable")}</dt>
-                <dd>{money(payable(order))}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>{t("orders.paid")}</dt>
-                <dd>{money(order.paidAmount ?? 0)}</dd>
-              </div>
-              <div className="flex justify-between border-t-2 border-ink pt-1 text-base font-bold">
-                <dt>{t("orderForm.due")}</dt>
-                <dd>{money(due)}</dd>
-              </div>
-            </dl>
-          </div>
-          {order.notes && <p className="mt-3 text-sm"><span className="font-semibold">{t("common.notes")}:</span> {order.notes}</p>}
-          <div className="mt-8 flex items-end justify-between text-xs text-ink/60">
-            <p>{t("memo.thanks")}</p>
-            <p className="border-t border-ink/50 px-6 pt-1">{t("memo.signature")}</p>
-          </div>
-        </section>
+          <>
+            <section className="memo-section overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none">
+              {header(t("memo.customerCopy"), "teal")}
+              <div className="h-1 bg-gradient-to-r from-brass via-coral to-teal" />
+              {meta}
 
-        {/* Cut line */}
-        <div className="relative my-8 border-t-2 border-dashed border-ink/30">
-          <Scissors className="absolute -top-3 left-0 h-5 w-5 bg-white text-ink/40" />
-        </div>
-        </>
+              <div className="px-6 pt-4">
+                <table className="w-full overflow-hidden rounded-xl text-sm">
+                  <thead>
+                    <tr className="bg-teal text-left text-[11px] uppercase tracking-wider text-white">
+                      <th className="rounded-l-xl py-2 pl-3 font-semibold">{t("memo.item")}</th>
+                      <th className="py-2 text-right font-semibold">{t("orderForm.qty")}</th>
+                      <th className="py-2 text-right font-semibold">{t("memo.rate")}</th>
+                      <th className="rounded-r-xl py-2 pr-3 text-right font-semibold">{t("memo.total")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, index) => (
+                      <tr key={index} className={index % 2 ? "bg-paper" : "bg-white"}>
+                        <td className="py-2.5 pl-3 align-top">
+                          <div className="flex items-start gap-2.5">
+                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal/10 text-[10px] font-bold text-teal">
+                              {num(index + 1)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-ink">{item.clothType}</p>
+                              <ItemFabricDetails item={item} variant="print" />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 text-right align-top">{num(item.quantity)}</td>
+                        <td className="py-2.5 text-right align-top text-ink/70">{money(item.price)}</td>
+                        <td className="py-2.5 pr-3 text-right align-top font-semibold">{money(item.price * item.quantity)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-end justify-between gap-6 px-6 pt-4">
+                <div className="flex-1">
+                  {paidInFull && (
+                    <div className="inline-block -rotate-[8deg] rounded-xl border-[3px] border-emerald-600 px-5 py-1.5 text-2xl font-black uppercase tracking-[0.2em] text-emerald-600 opacity-80">
+                      {t("memo.paid")}
+                    </div>
+                  )}
+                </div>
+                <dl className="w-72 space-y-1.5 rounded-2xl bg-paper p-4 text-sm ring-1 ring-brass/20">
+                  <div className="flex justify-between">
+                    <dt className="text-ink/65">{t("orderForm.subtotal")}</dt>
+                    <dd className="font-medium">{money(order.amount)}</dd>
+                  </div>
+                  {(order.discount ?? 0) > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <dt>{t("orderForm.discount").replace(" (৳)", "")}</dt>
+                      <dd className="font-medium">−{money(order.discount ?? 0)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-semibold">
+                    <dt>{t("orderForm.payable")}</dt>
+                    <dd>{money(payable(order))}</dd>
+                  </div>
+                  <div className="flex justify-between text-teal">
+                    <dt>{t("orders.paid")}</dt>
+                    <dd className="font-semibold">{money(order.paidAmount ?? 0)}</dd>
+                  </div>
+                  <div
+                    className={`-mx-1 mt-1 flex items-center justify-between rounded-xl px-3 py-2 text-base font-bold text-white ${
+                      due > 0 ? "bg-coral" : "bg-emerald-600"
+                    }`}
+                  >
+                    <dt>{t("orderForm.due")}</dt>
+                    <dd>{money(due)}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {notes}
+
+              <div className="mt-5 flex items-end justify-between gap-4 border-t border-dashed border-ink/15 bg-ink/[0.02] px-6 py-4 text-xs text-ink/60">
+                <p className="flex items-center gap-1.5 text-ink/60">
+                  <Scissors className="h-3.5 w-3.5 text-teal" />
+                  {t("memo.thanks")}
+                </p>
+                <p className="min-w-[150px] border-t border-ink/40 pt-1 text-center text-ink/60">{t("memo.signature")}</p>
+              </div>
+            </section>
+
+            {/* Cut line */}
+            <div className="relative my-6 flex items-center gap-2 text-[10px] uppercase tracking-widest text-ink/35">
+              <Scissors className="h-4 w-4 -rotate-90" />
+              <span className="flex-1 border-t-2 border-dashed border-ink/25" />
+              <span>{t("memo.cutHere")}</span>
+              <span className="w-8 border-t-2 border-dashed border-ink/25" />
+            </div>
+          </>
         )}
 
         {/* Workshop copy: measurements, no prices */}
-        <section>
-          {header(t("memo.tailorCopy"))}
+        <section className="memo-section overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none">
+          {header(t("memo.tailorCopy"), "brass")}
+          <div className="h-1 bg-gradient-to-r from-teal via-coral to-brass" />
           {meta}
-          <div className="space-y-3">
+
+          <div className="grid gap-3 px-6 pt-4">
             {items.map((item, index) => {
+              const accent = ACCENTS[index % ACCENTS.length];
               const measurements = Object.entries(item.measurements ?? {});
               return (
-                <div key={index} className="rounded border border-ink/25 p-3">
-                  <p className="font-bold">
-                    {item.clothType} {item.quantity > 1 && <span className="font-normal">× {num(item.quantity)}</span>}
-                  </p>
-                  <ItemFabricDetails item={item} variant="print" />
-                  {measurements.length > 0 && (
-                    <div className="mt-2 grid grid-cols-4 gap-x-4 gap-y-1 text-sm sm:grid-cols-6">
-                      {measurements.map(([label, value]) => (
-                        <div key={label} className="flex justify-between gap-2 border-b border-dotted border-ink/30">
-                          <span className="text-ink/65">{label}</span>
-                          <span className="font-semibold"><MeasurementValue value={value} /></span>
+                <div key={index} className={`overflow-hidden rounded-xl ring-1 ${accent.ring}`}>
+                  <div className="flex">
+                    <div className={`w-1.5 shrink-0 ${accent.bar}`} />
+                    <div className="flex-1 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className={`flex items-center gap-2 text-base font-bold ${accent.text}`}>
+                          <Ruler className="h-4 w-4" />
+                          {item.clothType}
+                        </p>
+                        {item.quantity > 1 && (
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
+                        )}
+                      </div>
+                      <ItemFabricDetails item={item} variant="print" />
+                      {measurements.length > 0 && (
+                        <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                          {measurements.map(([label, value]) => (
+                            <div key={label} className={`rounded-lg px-2 py-1.5 text-center ${accent.soft}`}>
+                              <p className="truncate text-[10px] font-medium text-ink/55">{label}</p>
+                              <p className="text-base font-bold leading-tight text-ink">
+                                <MeasurementValue value={value} />
+                              </p>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
           </div>
-          {order.notes && <p className="mt-3 text-sm"><span className="font-semibold">{t("common.notes")}:</span> {order.notes}</p>}
+
+          {notes}
+
+          <div className="mt-5 flex items-center justify-between border-t border-dashed border-ink/15 bg-ink/[0.02] px-6 py-3 text-[10px] uppercase tracking-widest text-ink/40">
+            <span>{formatOrderNo(order)} · {customer?.name ?? ""}</span>
+            <span>{t("memo.madeWith")}</span>
+          </div>
         </section>
       </div>
     </div>

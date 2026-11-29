@@ -158,6 +158,15 @@ main > section {
   .no-print {
     display: none !important;
   }
+  /* Keep the memo's colors when printing (browsers drop backgrounds by default). */
+  .memo,
+  .memo * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .memo-section {
+    break-inside: avoid;
+  }
   @page {
     size: A4;
     margin: 12mm;

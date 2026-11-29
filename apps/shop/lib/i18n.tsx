@@ -310,6 +310,9 @@ const en = {
   "memo.total": "Total",
   "memo.thanks": "Please bring this memo when collecting your order.",
   "memo.signature": "Authorised signature",
+  "memo.paid": "Paid",
+  "memo.cutHere": "Cut here",
+  "memo.madeWith": "Memo by Dorjee",
 
   // Customers
   "customers.title": "Customers",
@@ -1078,6 +1081,9 @@ const bn: Record<TranslationKey, string> = {
   "memo.total": "মোট",
   "memo.thanks": "অর্ডার নেওয়ার সময় এই মেমোটি সঙ্গে আনুন।",
   "memo.signature": "অনুমোদিত স্বাক্ষর",
+  "memo.paid": "পরিশোধিত",
+  "memo.cutHere": "এখানে কাটুন",
+  "memo.madeWith": "মেমো: Dorjee",
 
   "customers.title": "কাস্টমার",
   "customers.sub": "কাস্টমারের প্রোফাইল, মাপ ও অর্ডারের ইতিহাস।",
