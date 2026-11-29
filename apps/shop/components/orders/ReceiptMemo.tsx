@@ -43,6 +43,14 @@ export function ReceiptMemo({
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
 
   const rule = <div className="my-1.5 border-t border-dashed border-black" />;
+  const cut = (
+    <p className="my-1 flex items-center gap-1 text-[0.8em] text-black">
+      <span>✂</span>
+      <span className="flex-1 border-t border-dashed border-black" />
+      <span className={spaced("tracking-widest")}>{t("memo.cutHere")}</span>
+      <span className="w-3 border-t border-dashed border-black" />
+    </p>
+  );
   const row = (label: ReactNode, value: ReactNode, strong = false) => (
     <div className={`flex justify-between gap-2 ${strong ? "font-bold" : ""}`}>
       <span>{label}</span>
@@ -139,13 +147,7 @@ export function ReceiptMemo({
           <p className="mt-2 text-center text-[0.85em] text-black">{t("memo.thanks")}</p>
           <p className="mx-auto mt-5 w-3/4 border-t border-black pt-0.5 text-center text-[0.85em] text-black">{t("memo.signature")}</p>
 
-          {/* Cut line */}
-          <p className="my-3 flex items-center gap-1 text-[0.8em] text-black">
-            <span>✂</span>
-            <span className="flex-1 border-t border-dashed border-black" />
-            <span className={spaced("tracking-widest")}>{t("memo.cutHere")}</span>
-            <span className="w-3 border-t border-dashed border-black" />
-          </p>
+          {cut}
         </>
       )}
 
@@ -153,24 +155,33 @@ export function ReceiptMemo({
       {items.map((item, index) => {
         const measurements = Object.entries(item.measurements ?? {});
         return (
-          <div key={index} className="mb-2 border border-black p-1.5">
-            <p className="flex justify-between gap-2 font-bold text-black">
-              <span className={narrow ? "text-[1.1em]" : "text-[1.2em]"}>{item.clothType}</span>
-              {item.quantity > 1 && <span className="bg-black px-1.5 text-white">× {num(item.quantity)}</span>}
-            </p>
-            {fabricLine(item)}
-            {measurements.length > 0 && (
-              <div className={`mt-1 grid gap-x-2 gap-y-0.5 ${narrow ? "grid-cols-2" : "grid-cols-3"}`}>
-                {measurements.map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-1 border-b border-dotted border-black">
-                    <span className="truncate">{label}</span>
-                    <span className="font-bold">
-                      <MeasurementValue value={value} />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div key={index}>
+            {index > 0 && cut}
+            <div className="mb-1.5 border border-black p-1.5">
+              <p className="mb-0.5 flex justify-between gap-1 border-b border-dashed border-black pb-0.5 text-[0.8em]">
+                <span className={spaced("tracking-wider")}>{t("memo.tailorCopy")}</span>
+                <span className="font-bold">
+                  {t("memo.orderNo")} {formatOrderNo(order)}
+                </span>
+              </p>
+              <p className="flex justify-between gap-2 font-bold text-black">
+                <span className={narrow ? "text-[1.1em]" : "text-[1.2em]"}>{item.clothType}</span>
+                {item.quantity > 1 && <span className="bg-black px-1.5 text-white">× {num(item.quantity)}</span>}
+              </p>
+              {fabricLine(item)}
+              {measurements.length > 0 && (
+                <div className={`mt-1 grid gap-x-2 gap-y-0.5 ${narrow ? "grid-cols-2" : "grid-cols-3"}`}>
+                  {measurements.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-1 border-b border-dotted border-black">
+                      <span className="truncate">{label}</span>
+                      <span className="font-bold">
+                        <MeasurementValue value={value} />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         );
       })}

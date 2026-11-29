@@ -49,6 +49,8 @@ export default function PrintMemoPage() {
   const [paper, setPaper] = useState<Paper>("a4");
   const receiptRef = useRef<HTMLDivElement>(null);
   const [receiptMm, setReceiptMm] = useState(200);
+  const memoRef = useRef<HTMLDivElement>(null);
+  const [memoFit, setMemoFit] = useState({ scale: 1, height: 0 });
 
   useEffect(() => {
     const saved = window.localStorage.getItem(PAPER_KEY) as Paper | null;
@@ -70,6 +72,23 @@ export default function PrintMemoPage() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [paper, order, shop]);
+
+  // Scale the A4 memo down when a long order would otherwise spill onto a second sheet.
+  useEffect(() => {
+    if (paper !== "a4") return;
+    const el = memoRef.current;
+    if (!el) return;
+    const measure = () => {
+      const natural = el.scrollHeight;
+      const printable = (297 - 16) * PX_PER_MM;
+      const scale = natural > 0 ? Math.min(1, printable / natural) : 1;
+      setMemoFit({ scale, height: Math.ceil(natural * scale) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [paper, order, customer, shop, showCustomerCopy]);
 
   useEffect(() => {
     void (async () => {
@@ -134,7 +153,7 @@ export default function PrintMemoPage() {
   const header = (copyLabel: string, tone: keyof typeof HEADER) => {
     const c = HEADER[tone];
     return (
-      <div className={`relative overflow-hidden px-6 py-5 ${c.band}`}>
+      <div className={`relative overflow-hidden px-4 py-3 ${c.band}`}>
         {/* Decorative thread loops and scissors */}
         <svg className={`pointer-events-none absolute -right-6 -top-8 h-40 w-40 ${c.deco}`} viewBox="0 0 100 100" fill="none" aria-hidden>
           <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
@@ -144,12 +163,12 @@ export default function PrintMemoPage() {
 
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3.5">
-            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold ring-1 ${c.badge}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg font-bold ring-1 ${c.badge}`}>
               {shop.name.trim()[0]?.toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className={`text-2xl font-bold leading-tight ${c.name}`}>{shop.name}</p>
-              <p className={`mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs ${c.sub}`}>
+              <p className={`text-xl font-bold leading-tight ${c.name}`}>{shop.name}</p>
+              <p className={`mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] ${c.sub}`}>
                 {shop.address && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3 w-3" />
@@ -166,9 +185,9 @@ export default function PrintMemoPage() {
             </div>
           </div>
           <div className="shrink-0 text-right">
-            <span className={`inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${c.pill}`}>{copyLabel}</span>
-            <p className={`mt-1.5 text-[11px] uppercase tracking-wider ${c.label}`}>{t("memo.orderNo")}</p>
-            <p className={`font-mono text-2xl font-bold leading-none ${c.number}`}>{formatOrderNo(order)}</p>
+            <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] ${c.pill}`}>{copyLabel}</span>
+            <p className={`mt-1 text-[9px] uppercase tracking-wider ${c.label}`}>{t("memo.orderNo")}</p>
+            <p className={`font-mono text-xl font-bold leading-none ${c.number}`}>{formatOrderNo(order)}</p>
           </div>
         </div>
       </div>
@@ -176,17 +195,17 @@ export default function PrintMemoPage() {
   };
 
   const tile = (icon: ReactNode, label: string, value: ReactNode, tone: string) => (
-    <div className={`rounded-xl px-3 py-2 ${tone}`}>
-      <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[inherit] opacity-80">
+    <div className={`rounded-lg px-2 py-1.5 ${tone}`}>
+      <p className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-[inherit] opacity-80">
         {icon}
         {label}
       </p>
-      <p className="mt-0.5 truncate text-sm font-bold text-ink">{value}</p>
+      <p className="mt-0.5 truncate text-xs font-bold text-ink">{value}</p>
     </div>
   );
 
   const meta = (
-    <div className="grid grid-cols-2 gap-2 px-6 pt-4 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-1.5 px-4 pt-2 sm:grid-cols-4">
       {tile(<UserRound className="h-3 w-3" />, t("orders.col.customer"), customer?.name ?? "—", "bg-teal/[0.08] text-teal")}
       {tile(<Phone className="h-3 w-3" />, t("common.phone"), customer?.phone ?? "—", "bg-sky-500/[0.08] text-sky-700")}
       {tile(<CalendarDays className="h-3 w-3" />, t("memo.date"), date(order.createdAt), "bg-brass/[0.12] text-[#8a5f28]")}
@@ -195,8 +214,17 @@ export default function PrintMemoPage() {
   );
 
   const notes = order.notes && (
-    <div className="mx-6 mt-4 rounded-xl border-l-4 border-brass bg-brass/[0.07] px-4 py-2.5 text-sm">
+    <div className="mx-4 mt-2 rounded-lg border-l-4 border-brass bg-brass/[0.07] px-3 py-1.5 text-xs">
       <span className="font-semibold text-[#8a5f28]">{t("common.notes")}:</span> {order.notes}
+    </div>
+  );
+
+  const cutLine = (
+    <div className="relative my-2 flex items-center gap-2 text-[9px] uppercase tracking-widest text-ink/35">
+      <Scissors className="h-3.5 w-3.5 -rotate-90" />
+      <span className="flex-1 border-t-2 border-dashed border-ink/25" />
+      <span>{t("memo.cutHere")}</span>
+      <span className="w-6 border-t-2 border-dashed border-ink/25" />
     </div>
   );
 
@@ -255,7 +283,12 @@ export default function PrintMemoPage() {
     <div className="min-h-screen bg-ink/[0.04] py-6 print:bg-white print:py-0">
       {toolbar}
 
-      <div className="memo mx-auto max-w-[210mm] space-y-0 px-4 text-ink print:max-w-none print:px-0">
+      <div className="mx-auto w-full max-w-[210mm] print:max-w-none" style={{ height: memoFit.height || undefined }}>
+        <div
+          ref={memoRef}
+          className="memo mx-auto max-w-[210mm] px-4 text-ink print:max-w-none print:px-0"
+          style={{ transform: `scale(${memoFit.scale})`, transformOrigin: "top center" }}
+        >
         {/* Customer copy (has prices, so only for users who can see money) */}
         {showCustomerCopy && (
           <>
@@ -264,22 +297,22 @@ export default function PrintMemoPage() {
               <div className="h-1 bg-gradient-to-r from-brass via-coral to-teal" />
               {meta}
 
-              <div className="px-6 pt-4">
-                <table className="w-full overflow-hidden rounded-xl text-sm">
+              <div className="px-4 pt-2">
+                <table className="w-full overflow-hidden rounded-lg text-xs">
                   <thead>
-                    <tr className="bg-teal text-left text-[11px] uppercase tracking-wider text-white">
-                      <th className="rounded-l-xl py-2 pl-3 font-semibold">{t("memo.item")}</th>
-                      <th className="py-2 text-right font-semibold">{t("orderForm.qty")}</th>
-                      <th className="py-2 text-right font-semibold">{t("memo.rate")}</th>
-                      <th className="rounded-r-xl py-2 pr-3 text-right font-semibold">{t("memo.total")}</th>
+                    <tr className="bg-teal text-left text-[10px] uppercase tracking-wider text-white">
+                      <th className="rounded-l-lg py-1 pl-2 font-semibold">{t("memo.item")}</th>
+                      <th className="py-1 text-right font-semibold">{t("orderForm.qty")}</th>
+                      <th className="py-1 text-right font-semibold">{t("memo.rate")}</th>
+                      <th className="rounded-r-lg py-1 pr-2 text-right font-semibold">{t("memo.total")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((item, index) => (
                       <tr key={index} className={index % 2 ? "bg-paper" : "bg-white"}>
-                        <td className="py-2.5 pl-3 align-top">
-                          <div className="flex items-start gap-2.5">
-                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal/10 text-[10px] font-bold text-teal">
+                        <td className="py-1.5 pl-2 align-top">
+                          <div className="flex items-start gap-2">
+                            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal/10 text-[9px] font-bold text-teal">
                               {num(index + 1)}
                             </span>
                             <div className="min-w-0">
@@ -289,16 +322,16 @@ export default function PrintMemoPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 text-right align-top">{num(item.quantity)}</td>
-                        <td className="py-2.5 text-right align-top text-ink/70">{money(item.price)}</td>
-                        <td className="py-2.5 pr-3 text-right align-top font-semibold">{money(item.price * item.quantity)}</td>
+                        <td className="py-1.5 text-right align-top">{num(item.quantity)}</td>
+                        <td className="py-1.5 text-right align-top text-ink/70">{money(item.price)}</td>
+                        <td className="py-1.5 pr-2 text-right align-top font-semibold">{money(item.price * item.quantity)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <div className="flex items-end justify-between gap-6 px-6 pt-4">
+              <div className="flex items-end justify-between gap-3 px-4 pt-2">
                 <div className="flex-1">
                   {paidInFull && (
                     <div className="inline-block -rotate-[8deg] rounded-xl border-[3px] border-emerald-600 px-5 py-1.5 text-2xl font-black uppercase tracking-[0.2em] text-emerald-600 opacity-80">
@@ -306,14 +339,14 @@ export default function PrintMemoPage() {
                     </div>
                   )}
                 </div>
-                <dl className="w-72 space-y-1.5 rounded-2xl bg-paper p-4 text-sm ring-1 ring-brass/20">
+                <dl className="w-64 space-y-1 rounded-xl bg-paper p-3 text-xs ring-1 ring-brass/20">
                   {split.fabric > 0 && (
                     <>
                       <div className="flex justify-between text-ink/55">
                         <dt>{t("price.totalMaking")}</dt>
                         <dd>{money(split.making)}</dd>
                       </div>
-                      <div className="flex justify-between border-b border-dashed border-brass/30 pb-1.5 text-ink/55">
+                      <div className="flex justify-between border-b border-dashed border-brass/30 pb-1 text-ink/55">
                         <dt>{t("price.totalFabric")}</dt>
                         <dd>{money(split.fabric)}</dd>
                       </div>
@@ -338,7 +371,7 @@ export default function PrintMemoPage() {
                     <dd className="font-semibold">{money(order.paidAmount ?? 0)}</dd>
                   </div>
                   <div
-                    className={`-mx-1 mt-1 flex items-center justify-between rounded-xl px-3 py-2 text-base font-bold text-white ${
+                    className={`-mx-1 mt-1 flex items-center justify-between rounded-lg px-3 py-1.5 text-sm font-bold text-white ${
                       due > 0 ? "bg-coral" : "bg-emerald-600"
                     }`}
                   >
@@ -350,7 +383,7 @@ export default function PrintMemoPage() {
 
               {notes}
 
-              <div className="mt-5 flex items-end justify-between gap-4 border-t border-dashed border-ink/15 bg-ink/[0.02] px-6 py-4 text-xs text-ink/60">
+              <div className="mt-3 flex items-end justify-between gap-4 border-t border-dashed border-ink/15 bg-ink/[0.02] px-4 py-2 text-[11px] text-ink/60">
                 <p className="flex items-center gap-1.5 text-ink/60">
                   <Scissors className="h-3.5 w-3.5 text-teal" />
                   {t("memo.thanks")}
@@ -359,53 +392,62 @@ export default function PrintMemoPage() {
               </div>
             </section>
 
-            {/* Cut line */}
-            <div className="relative my-6 flex items-center gap-2 text-[10px] uppercase tracking-widest text-ink/35">
-              <Scissors className="h-4 w-4 -rotate-90" />
-              <span className="flex-1 border-t-2 border-dashed border-ink/25" />
-              <span>{t("memo.cutHere")}</span>
-              <span className="w-8 border-t-2 border-dashed border-ink/25" />
-            </div>
+            {cutLine}
           </>
         )}
 
-        {/* Workshop copy: measurements, no prices */}
+        {/* Workshop copy: one cuttable slip per item, measurements only */}
         <section className="memo-section overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none">
-          {header(t("memo.tailorCopy"), "soft")}
-          <div className="h-1 bg-teal/70" />
-          {meta}
+          <div className="flex items-center justify-between gap-2 bg-teal/[0.14] px-4 py-1.5 ring-1 ring-inset ring-teal/15">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">{t("memo.tailorCopy")}</span>
+            <span className="font-mono text-[11px] font-bold text-[#0f4250]">
+              {t("memo.orderNo")} <span className="text-sm">{formatOrderNo(order)}</span>
+            </span>
+          </div>
 
-          <div className="grid gap-3 px-6 pt-4">
+          <div className="px-3 pt-2">
             {items.map((item, index) => {
               const accent = ACCENTS[index % ACCENTS.length];
               const measurements = Object.entries(item.measurements ?? {});
               return (
-                <div key={index} className={`overflow-hidden rounded-xl ring-1 ${accent.ring}`}>
-                  <div className="flex">
-                    <div className={`w-1.5 shrink-0 ${accent.bar}`} />
-                    <div className="flex-1 p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className={`flex items-center gap-2 text-base font-bold ${accent.text}`}>
-                          <Ruler className="h-4 w-4" />
-                          {item.clothType}
-                        </p>
-                        {item.quantity > 1 && (
-                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
+                <div key={index}>
+                  {index > 0 && cutLine}
+                  <div className={`memo-slip overflow-hidden rounded-lg ring-1 ${accent.ring}`}>
+                    <div className={`flex items-center gap-2 px-2 py-1 ${accent.soft}`}>
+                      <span className={`text-[9px] font-bold uppercase tracking-wider ${accent.text}`}>{t("memo.tailorCopy")}</span>
+                      <span className="font-mono text-sm font-bold text-ink">{formatOrderNo(order)}</span>
+                      <span className="ml-auto truncate text-[10px] text-ink/55">
+                        {customer?.name ?? ""} · {date(order.deliveryDate)}
+                      </span>
+                    </div>
+                    <div className="flex px-2 pb-1.5 pt-1">
+                      <div className={`w-1 shrink-0 ${accent.bar}`} />
+                      <div className="min-w-0 flex-1 pl-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`flex items-center gap-1.5 text-sm font-bold ${accent.text}`}>
+                            <Ruler className="h-3.5 w-3.5" />
+                            {item.clothType}
+                          </p>
+                          {item.quantity > 1 && (
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${accent.bar}`}>
+                              × {num(item.quantity)}
+                            </span>
+                          )}
+                        </div>
+                        <ItemFabricDetails item={item} variant="print" />
+                        {measurements.length > 0 && (
+                          <div className="mt-1.5 grid grid-cols-4 gap-1 sm:grid-cols-6">
+                            {measurements.map(([label, value]) => (
+                              <div key={label} className={`rounded px-1.5 py-1 text-center ${accent.soft}`}>
+                                <p className="truncate text-[9px] font-medium text-ink/55">{label}</p>
+                                <p className="text-sm font-bold leading-tight text-ink">
+                                  <MeasurementValue value={value} />
+                                </p>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      <ItemFabricDetails item={item} variant="print" />
-                      {measurements.length > 0 && (
-                        <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-                          {measurements.map(([label, value]) => (
-                            <div key={label} className={`rounded-lg px-2 py-1.5 text-center ${accent.soft}`}>
-                              <p className="truncate text-[10px] font-medium text-ink/55">{label}</p>
-                              <p className="text-base font-bold leading-tight text-ink">
-                                <MeasurementValue value={value} />
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -415,11 +457,11 @@ export default function PrintMemoPage() {
 
           {notes}
 
-          <div className="mt-5 flex items-center justify-between border-t border-dashed border-ink/15 bg-ink/[0.02] px-6 py-3 text-[10px] uppercase tracking-widest text-ink/40">
-            <span>{formatOrderNo(order)} · {customer?.name ?? ""}</span>
+          <div className="mt-2 flex items-center justify-between border-t border-dashed border-ink/15 bg-ink/[0.02] px-4 py-1.5 text-[9px] uppercase tracking-widest text-ink/40">
             <span>{t("memo.madeWith")}</span>
           </div>
         </section>
+        </div>
       </div>
     </div>
   );

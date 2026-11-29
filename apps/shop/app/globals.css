@@ -166,11 +166,12 @@ main > section {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .memo-section {
+  .memo-section,
+  .memo-slip {
     break-inside: avoid;
   }
   @page {
     size: A4;
-    margin: 12mm;
+    margin: 8mm;
   }
 }
