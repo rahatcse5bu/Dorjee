@@ -166,7 +166,14 @@ main > section {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .memo-section,
+  /* The customer copy and each workshop slip stay whole; the workshop copy
+     itself may break between slips. */
+  /* Set by the memo page to fit a slightly-long memo on one sheet. Zoom (unlike
+     transform) changes layout, so page breaks follow the smaller size. */
+  .memo {
+    zoom: var(--memo-zoom, 1);
+  }
+  .memo-keep,
   .memo-slip {
     break-inside: avoid;
   }
