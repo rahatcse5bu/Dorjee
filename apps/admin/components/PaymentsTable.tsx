@@ -10,6 +10,9 @@ export interface AdminPayment extends RefundablePayment {
   updatedAt?: string;
   reviewNote?: string;
   refunds?: Array<{ amountBdt: number; refundTrxId?: string; reason?: string; at: string; via: string }>;
+  couponCode?: string;
+  discountBdt?: number;
+  listPriceBdt?: number;
 }
 
 const STATUS: Record<string, string> = {
@@ -20,7 +23,15 @@ const STATUS: Record<string, string> = {
 };
 
 export function methodLabel(method: string) {
-  return method === "bkash_online" ? "bKash (online)" : method === "bkash_manual" ? "bKash (manual)" : method === "nagad_manual" ? "Nagad" : method;
+  return method === "bkash_online"
+    ? "bKash (online)"
+    : method === "bkash_manual"
+      ? "bKash (manual)"
+      : method === "nagad_manual"
+        ? "Nagad"
+        : method === "coupon"
+          ? "Free (coupon)"
+          : method;
 }
 
 export function planLabel(months = 1) {
@@ -76,6 +87,11 @@ export default function PaymentsTable({
               <td className="px-5 py-3.5 whitespace-nowrap">
                 <span className="font-semibold text-slate-800">৳{paidAmount(p).toLocaleString()}</span>
                 {!!p.refundedBdt && <span className="block text-xs font-medium text-violet-700">−৳{p.refundedBdt.toLocaleString()} refunded</span>}
+                {p.couponCode && (
+                  <span className="block text-xs font-medium text-sky-700" title={p.listPriceBdt ? `List price ৳${p.listPriceBdt.toLocaleString()}` : undefined}>
+                    {p.couponCode} −৳{(p.discountBdt ?? 0).toLocaleString()}
+                  </span>
+                )}
               </td>
               <td className="px-5 py-3.5 font-mono text-xs text-slate-500">
                 {p.transactionId ?? "—"}

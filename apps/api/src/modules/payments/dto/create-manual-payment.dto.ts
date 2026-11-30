@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches } from "class-validator";
+import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from "class-validator";
 import { PLAN_CODES, PlanCode } from "../../subscriptions/plans";
 
 export class CreateManualPaymentDto {
@@ -22,4 +22,11 @@ export class CreateManualPaymentDto {
   @IsOptional()
   @IsIn(PLAN_CODES)
   planCode?: PlanCode;
+
+  // Optional coupon code from the admin.
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === "string" ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(30)
+  couponCode?: string;
 }

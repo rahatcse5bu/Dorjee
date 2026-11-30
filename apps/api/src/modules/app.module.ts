@@ -5,6 +5,7 @@ import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
 import { BackupModule } from "./backup/backup.module";
 import { CatalogModule } from "./catalog/catalog.module";
+import { CouponsModule } from "./coupons/coupons.module";
 import { CustomerPortalModule } from "./customer-portal/customer-portal.module";
 import { CustomersModule } from "./customers/customers.module";
 import { InventoryModule } from "./inventory/inventory.module";
@@ -33,6 +34,7 @@ import { UsersModule } from "./users/users.module";
     OrdersModule,
     SubscriptionsModule,
     PaymentsModule,
+    CouponsModule,
     AdminModule,
     BackupModule,
     NotificationsModule,

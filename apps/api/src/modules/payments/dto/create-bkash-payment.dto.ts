@@ -1,3 +1,4 @@
+import { Transform } from "class-transformer";
 import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 import { PLAN_CODES, PlanCode } from "../../subscriptions/plans";
 
@@ -12,4 +13,11 @@ export class CreateBkashPaymentDto {
   @IsString()
   @MaxLength(200)
   returnOrigin?: string;
+
+  // Optional coupon code from the admin.
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === "string" ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(30)
+  couponCode?: string;
 }

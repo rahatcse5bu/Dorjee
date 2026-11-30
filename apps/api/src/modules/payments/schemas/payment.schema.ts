@@ -45,8 +45,19 @@ export class Payment {
   months!: number;
 
   // bkash_online: paid through the bKash checkout page and confirmed by bKash, no review needed.
-  @Prop({ required: true, enum: ["bkash_manual", "nagad_manual", "bkash_online"] })
-  method!: "bkash_manual" | "nagad_manual" | "bkash_online";
+  // coupon: a 100% coupon activated the plan with nothing to pay.
+  @Prop({ required: true, enum: ["bkash_manual", "nagad_manual", "bkash_online", "coupon"] })
+  method!: "bkash_manual" | "nagad_manual" | "bkash_online" | "coupon";
+
+  // Coupon used, the plan's list price, and the discount it gave. amountBdt is the price after it.
+  @Prop({ trim: true, uppercase: true })
+  couponCode?: string;
+
+  @Prop()
+  listPriceBdt?: number;
+
+  @Prop({ default: 0 })
+  discountBdt?: number;
 
   // bKash's TrxID. An online payment gets it only once bKash completes it.
   @Prop({ trim: true })
@@ -98,4 +109,5 @@ export class Payment {
 export const PaymentSchema = SchemaFactory.createForClass(Payment);
 PaymentSchema.index({ status: 1, createdAt: -1 });
 PaymentSchema.index({ shopId: 1, createdAt: -1 });
+PaymentSchema.index({ shopId: 1, couponCode: 1, status: 1 }, { sparse: true });
 PaymentSchema.index({ bkashPaymentId: 1 }, { unique: true, sparse: true });

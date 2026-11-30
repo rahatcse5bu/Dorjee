@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnav
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
 import { normalizePlanCode, payableFor, Plan } from "../subscriptions/plans";
+import { CouponsService } from "../coupons/coupons.service";
 import { PlatformSettingsService } from "../subscriptions/platform-settings.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { BkashResponse, BkashService } from "./bkash.service";
@@ -40,30 +41,47 @@ export class PaymentsService {
     private readonly subscriptionsService: SubscriptionsService,
     private readonly bkash: BkashService,
     private readonly settings: PlatformSettingsService,
+    private readonly coupons: CouponsService,
   ) {}
 
-  /** The plan a stored payment bought, at the price that was actually charged. */
-  private paidPlan(payment: { planCode: string; months: number; amountBdt: number }): Plan {
-    return { code: normalizePlanCode(payment.planCode), months: payment.months, priceBdt: payment.amountBdt };
+  /** A plan's price for this shop, with the coupon taken off when one is given. */
+  private async priced(shopId: string, plan: Plan, couponCode?: string) {
+    if (!couponCode) return { amountBdt: plan.priceBdt, coupon: {} };
+    const price = await this.coupons.priceFor(shopId, couponCode, plan);
+    return {
+      amountBdt: price.finalBdt,
+      coupon: { couponCode: price.code, listPriceBdt: plan.priceBdt, discountBdt: price.discountBdt },
+    };
+  }
+
+  /**
+   * The plan a stored payment bought. The subscription keeps the plan's own
+   * price; a coupon changes what was paid, not what the plan costs.
+   */
+  private paidPlan(payment: { planCode: string; months: number; amountBdt: number; listPriceBdt?: number | null }): Plan {
+    return { code: normalizePlanCode(payment.planCode), months: payment.months, priceBdt: payment.listPriceBdt ?? payment.amountBdt };
   }
 
   /**
    * Starts a bKash checkout for a plan and returns the bKash page to send the user to.
    * The amount is the plan price (no cash-out charge: the money goes to a merchant account).
    */
-  async createBkash(payload: { shopId: string; planCode?: string; returnOrigin?: string; callbackURL: string }) {
+  async createBkash(payload: { shopId: string; planCode?: string; couponCode?: string; returnOrigin?: string; callbackURL: string }) {
     const { bkashOnline } = await this.settings.get();
     if (!bkashOnline || !this.bkash.enabled) throw new ServiceUnavailableException("bKash online payment is turned off");
     const plan = await this.settings.planForPurchase(payload.planCode);
+    const { amountBdt, coupon } = await this.priced(payload.shopId, plan, payload.couponCode);
+    if (amountBdt <= 0) throw new BadRequestException("This coupon makes the plan free. Activate it without paying.");
     const payment = await this.paymentModel.create({
       shopId: payload.shopId,
       subscriptionId: payload.shopId,
       method: "bkash_online",
       planCode: plan.code,
       months: plan.months,
-      amountBdt: plan.priceBdt,
+      amountBdt,
+      ...coupon,
       chargeBdt: 0,
-      payableBdt: plan.priceBdt,
+      payableBdt: amountBdt,
       returnOrigin: safeReturnOrigin(payload.returnOrigin),
       status: "initiated",
     });
@@ -71,7 +89,7 @@ export class PaymentsService {
     let result: BkashResponse;
     try {
       result = await this.bkash.createPayment({
-        amount: plan.priceBdt,
+        amount: amountBdt,
         callbackURL: payload.callbackURL,
         invoice: `DRJ-${payment.id}`,
         payerReference: payload.shopId.slice(-12),
@@ -173,6 +191,7 @@ export class PaymentsService {
       },
     );
     await this.subscriptionsService.activate(payment.shopId, this.paidPlan(payment));
+    await this.coupons.recordUse(payment.couponCode);
     return back("success", { trx: result.trxID ?? "" });
   }
 
@@ -181,6 +200,7 @@ export class PaymentsService {
     senderNumber: string;
     transactionId: string;
     planCode?: string;
+    couponCode?: string;
   }) {
     // One bKash transaction can only pay for one plan (a rejected one may be resubmitted).
     const used = await this.paymentModel.exists({
@@ -194,16 +214,47 @@ export class PaymentsService {
     if (!settings.manualPaymentEnabled) throw new BadRequestException("Manual bKash payment is turned off. Please pay online.");
     // The price always comes from the plan, never from the client.
     const plan = await this.settings.planForPurchase(payload.planCode);
+    const { amountBdt, coupon } = await this.priced(payload.shopId, plan, payload.couponCode);
+    if (amountBdt <= 0) throw new BadRequestException("This coupon makes the plan free. Activate it without paying.");
+    const { couponCode: _typed, ...rest } = payload;
     return this.paymentModel.create({
-      ...payload,
+      ...rest,
       method: "bkash_manual",
       planCode: plan.code,
       months: plan.months,
-      amountBdt: plan.priceBdt,
-      ...payableFor(plan.priceBdt, settings.cashoutPerThousand),
+      amountBdt,
+      ...coupon,
+      ...payableFor(amountBdt, settings.cashoutPerThousand),
       subscriptionId: payload.shopId,
       status: "pending",
     });
+  }
+
+  /**
+   * Activates a plan with a coupon that brings its price to ৳0. Recorded as a
+   * ৳0 payment so it shows in both payment histories.
+   */
+  async redeemFreeCoupon(shopId: string, planCode: string, couponCode: string) {
+    const plan = await this.settings.planForPurchase(planCode);
+    const { amountBdt, coupon } = await this.priced(shopId, plan, couponCode);
+    if (amountBdt > 0) throw new BadRequestException("This coupon doesn't make the plan free. Please pay the discounted price.");
+    const payment = await this.paymentModel.create({
+      shopId,
+      subscriptionId: shopId,
+      method: "coupon",
+      planCode: plan.code,
+      months: plan.months,
+      amountBdt: 0,
+      ...coupon,
+      chargeBdt: 0,
+      payableBdt: 0,
+      status: "approved",
+      reviewedBy: "coupon",
+      reviewNote: `Free with coupon ${coupon.couponCode}`,
+    });
+    await this.subscriptionsService.activate(shopId, this.paidPlan(payment));
+    await this.coupons.recordUse(payment.couponCode);
+    return payment.toObject();
   }
 
   listPending() {
@@ -240,6 +291,7 @@ export class PaymentsService {
     await payment.save();
 
     await this.subscriptionsService.activate(payment.shopId, this.paidPlan(payment));
+    await this.coupons.recordUse(payment.couponCode);
 
     return payment.toObject();
   }

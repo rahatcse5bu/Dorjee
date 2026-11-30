@@ -11,12 +11,14 @@ import {
   ClipboardList,
   Settings,
   LogOut,
+  Ticket,
 } from "lucide-react";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/shops", label: "Shops", icon: Store },
   { href: "/payments", label: "Payments", icon: CreditCard },
+  { href: "/coupons", label: "Coupons", icon: Ticket },
   { href: "/subscriptions", label: "Subscriptions", icon: RefreshCcw },
   { href: "/users", label: "Admins & Users", icon: Users },
   { href: "/audit-logs", label: "Audit Logs", icon: ClipboardList },

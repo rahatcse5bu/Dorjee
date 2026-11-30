@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { BadgeCheck, CalendarDays, Check, Clock, Copy, CreditCard, Smartphone, Zap } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, Clock, Copy, CreditCard, Smartphone, Ticket, X, Zap } from "lucide-react";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, EmptyState, Field, inputClass, PageHeader } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
@@ -15,6 +15,23 @@ interface Plan {
   priceBdt: number;
   chargeBdt?: number;
   payableBdt?: number;
+}
+
+/** A plan's price with the applied coupon, from the API. */
+interface CouponPlan {
+  code: string;
+  applicable: boolean;
+  discountBdt: number;
+  finalBdt: number;
+  chargeBdt: number;
+  payableBdt: number;
+}
+
+interface CouponQuote {
+  code: string;
+  discountType: "percent" | "fixed";
+  value: number;
+  plans: CouponPlan[];
 }
 
 interface PaymentInfo {
@@ -38,7 +55,9 @@ interface Subscription {
 
 interface Payment {
   _id: string;
-  method: "bkash_manual" | "nagad_manual" | "bkash_online";
+  method: "bkash_manual" | "nagad_manual" | "bkash_online" | "coupon";
+  couponCode?: string;
+  discountBdt?: number;
   amountBdt: number;
   payableBdt?: number;
   senderNumber?: string;
@@ -91,6 +110,11 @@ export default function SubscriptionPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  // Coupon from the admin: typed code, and the prices it gives once checked.
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<CouponQuote | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
 
   async function loadData() {
     const [subscriptionResult, paymentResult, planResult, infoResult] = await Promise.all([
@@ -126,13 +150,55 @@ export default function SubscriptionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function applyCoupon(event?: FormEvent) {
+    event?.preventDefault();
+    if (!couponInput.trim()) return;
+    setCouponError("");
+    setApplyingCoupon(true);
+    try {
+      setCoupon(
+        await apiRequest<CouponQuote>(`/shops/${shopId}/coupons/check`, { method: "POST", body: JSON.stringify({ code: couponInput }) }, token),
+      );
+    } catch (err) {
+      setCoupon(null);
+      setCouponError(errorMessage(err, t("common.somethingWrong")));
+    } finally {
+      setApplyingCoupon(false);
+    }
+  }
+
+  function removeCoupon() {
+    setCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+  }
+
+  async function activateFree() {
+    if (!couponForPlan) return;
+    setError("");
+    setSubmitting(true);
+    try {
+      await apiRequest(`/shops/${shopId}/payments/coupon`, { method: "POST", body: JSON.stringify({ planCode, couponCode: coupon!.code }) }, token);
+      toast(t("sub.freeDone"));
+      removeCoupon();
+      await loadData();
+    } catch (err) {
+      setError(errorMessage(err, t("common.somethingWrong")));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function payWithBkash() {
     setError("");
     setRedirecting(true);
     try {
       const { bkashURL } = await apiRequest<{ bkashURL: string }>(
         `/shops/${shopId}/payments/bkash`,
-        { method: "POST", body: JSON.stringify({ planCode, returnOrigin: window.location.origin }) },
+        {
+          method: "POST",
+          body: JSON.stringify({ planCode, returnOrigin: window.location.origin, ...(couponForPlan ? { couponCode: coupon!.code } : {}) }),
+        },
         token,
       );
       window.location.href = bkashURL;
@@ -149,10 +215,14 @@ export default function SubscriptionPage() {
     try {
       await apiRequest(
         `/shops/${shopId}/payments/manual`,
-        { method: "POST", body: JSON.stringify({ method: "bkash_manual", senderNumber, transactionId, planCode }) },
+        {
+          method: "POST",
+          body: JSON.stringify({ method: "bkash_manual", senderNumber, transactionId, planCode, ...(couponForPlan ? { couponCode: coupon!.code } : {}) }),
+        },
         token,
       );
       setTransactionId("");
+      removeCoupon();
       toast(t("sub.submitted"));
       await loadData();
     } catch (err) {
@@ -171,7 +241,18 @@ export default function SubscriptionPage() {
   const bestValue = plans.reduce((best, p) => (p.priceBdt / p.months < best.priceBdt / best.months ? p : best), plans[0]);
   const period = (months: number) =>
     months === 1 ? t("sub.oneMonth") : months === 12 ? t("sub.oneYear") : t("sub.months", { n: num(months) });
-  const due = payable(selected, info);
+  // With a coupon: the discounted price and Send Money total for each plan.
+  const couponPlan = (code: string) => coupon?.plans.find((p) => p.code === code && p.applicable);
+  const couponForPlan = couponPlan(selected.code);
+  const priceOf = (plan: Plan) => couponPlan(plan.code)?.finalBdt ?? plan.priceBdt;
+  const selectedPrice = priceOf(selected);
+  const isFree = !!couponForPlan && couponForPlan.finalBdt === 0;
+  const due = couponForPlan ? { charge: couponForPlan.chargeBdt, total: couponForPlan.payableBdt } : payable(selected, info);
+  const couponOff = coupon
+    ? coupon.discountType === "percent"
+      ? t("sub.couponOffPct", { n: coupon.value })
+      : t("sub.couponOffFixed", { amount: money(coupon.value) })
+    : "";
 
   async function copyNumber() {
     try {
@@ -213,6 +294,12 @@ export default function SubscriptionPage() {
               <dt className="text-ink/60">{t("sub.planPrice", { period: period(selected.months) })}</dt>
               <dd className="font-medium text-ink">{money(selected.priceBdt)}</dd>
             </div>
+            {couponForPlan && (
+              <div className="flex justify-between gap-4 text-emerald-700">
+                <dt>{t("sub.couponLine", { code: coupon!.code })}</dt>
+                <dd className="font-medium">− {money(couponForPlan.discountBdt)}</dd>
+              </div>
+            )}
             <div className="flex justify-between gap-4">
               <dt className="text-ink/60">{t("sub.cashout", { rate: num(info.cashoutPerThousand) })}</dt>
               <dd className="font-medium text-ink">+ {money(due.charge)}</dd>
@@ -322,6 +409,50 @@ export default function SubscriptionPage() {
             {!info.bkashOnline && <p className="text-xs text-ink/55">{t("sub.howTo")}</p>}
           </div>
         </div>
+        {/* Coupon from the admin */}
+        <div className="rounded-xl border border-dashed border-teal/30 bg-teal/[0.03] p-3">
+          {coupon ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                <Ticket className="h-4 w-4" />
+                {t("sub.couponApplied", { code: coupon.code, off: couponOff })}
+              </p>
+              <button type="button" onClick={removeCoupon} className="inline-flex items-center gap-1 text-xs font-semibold text-ink/55 hover:text-coral">
+                <X className="h-3.5 w-3.5" />
+                {t("sub.couponRemove")}
+              </button>
+              {!couponForPlan && <p className="w-full text-xs text-amber-700">{t("sub.couponNotThisPlan")}</p>}
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-ink/60">
+                <Ticket className="h-3.5 w-3.5" />
+                {t("sub.couponHave")}
+              </span>
+              <div className="flex gap-2">
+                <input
+                  className={`${inputClass} font-mono uppercase`}
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void applyCoupon();
+                    }
+                  }}
+                  placeholder={t("sub.coupon")}
+                  aria-label={t("sub.coupon")}
+                  maxLength={30}
+                />
+                <button type="button" onClick={() => void applyCoupon()} disabled={applyingCoupon || !couponInput.trim()} className={`${btnPrimary} shrink-0`}>
+                  {t("sub.couponApply")}
+                </button>
+              </div>
+              {couponError && <p className="text-xs font-medium text-coral">{couponError}</p>}
+            </div>
+          )}
+        </div>
+
         <fieldset>
           <legend className="mb-2 text-xs font-semibold text-ink/60">{t("sub.choosePlan")}</legend>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" role="radiogroup">
@@ -354,9 +485,12 @@ export default function SubscriptionPage() {
                       {on && <Check className="h-3 w-3" />}
                     </span>
                   </span>
-                  <span className="mt-1.5 block text-xl font-bold text-ink">{money(plan.priceBdt)}</span>
+                  <span className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="text-xl font-bold text-ink">{money(priceOf(plan))}</span>
+                    {couponPlan(plan.code) && <span className="text-sm text-ink/40 line-through">{money(plan.priceBdt)}</span>}
+                  </span>
                   <span className="block text-xs text-ink/55">
-                    {t("sub.monthlyEq", { amount: money(Math.round(plan.priceBdt / plan.months)) })}
+                    {t("sub.monthlyEq", { amount: money(Math.round(priceOf(plan) / plan.months)) })}
                   </span>
                   {saving > 0 && (
                     <span className="mt-2 self-start rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -369,7 +503,27 @@ export default function SubscriptionPage() {
           </div>
           {hasTimeLeft && <p className="mt-2 text-xs text-ink/55">{t("sub.extendNote")}</p>}
         </fieldset>
-        {info.bkashOnline && (
+        {isFree && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
+            <div className="min-w-0 flex-1 basis-64">
+              <p className="flex items-center gap-1.5 font-semibold text-emerald-800">
+                <BadgeCheck className="h-4 w-4" />
+                {t("sub.freeTitle")}
+              </p>
+              <p className="mt-0.5 text-xs text-emerald-800/80">{t("sub.freeBody")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void activateFree()}
+              disabled={submitting}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 sm:w-auto"
+            >
+              <Check className="h-4 w-4" />
+              {t("sub.activateFree")}
+            </button>
+          </div>
+        )}
+        {!isFree && info.bkashOnline && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e2136e]/25 bg-[#e2136e]/[0.04] p-4 sm:p-5">
             <div className="min-w-0 flex-1 basis-64">
               <p className="flex items-center gap-1.5 font-semibold text-ink">
@@ -385,11 +539,11 @@ export default function SubscriptionPage() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#e2136e] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#c0105d] disabled:opacity-60 sm:w-auto"
             >
               <Smartphone className="h-4 w-4" />
-              {redirecting ? t("sub.redirecting") : t("sub.payNow", { amount: money(selected.priceBdt) })}
+              {redirecting ? t("sub.redirecting") : t("sub.payNow", { amount: money(selectedPrice) })}
             </button>
           </div>
         )}
-        {info.manualPayment === false ? null : info.bkashOnline ? (
+        {isFree || info.manualPayment === false ? null : info.bkashOnline ? (
           <details className="group rounded-2xl border border-ink/10 bg-white/60">
             <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-ink/70 hover:text-ink">
               {t("sub.orManual")}
@@ -432,7 +586,14 @@ export default function SubscriptionPage() {
                       <td className="px-5 py-3 text-ink/65">{date(payment.createdAt)}</td>
                       <td className="whitespace-nowrap px-5 py-3 text-ink/80">{period(payment.months ?? 1)}</td>
                       <td className="whitespace-nowrap px-5 py-3 font-medium text-ink">
-                        {payment.method === "bkash_online" ? t("method.bkashOnline") : payment.method === "bkash_manual" ? t("method.bkash") : t("method.nagad")}
+                        {payment.method === "bkash_online"
+                          ? t("method.bkashOnline")
+                          : payment.method === "bkash_manual"
+                            ? t("method.bkash")
+                            : payment.method === "coupon"
+                              ? t("method.coupon")
+                              : t("method.nagad")}
+                        {payment.couponCode && <span className="block text-[11px] text-emerald-700">{payment.couponCode} −{money(payment.discountBdt ?? 0)}</span>}
                         {payment.senderNumber && <span className="block font-mono text-xs font-normal text-ink/50">{payment.senderNumber}</span>}
                       </td>
                       <td className="px-5 py-3 font-semibold text-ink">{money(payment.payableBdt ?? payment.amountBdt)}</td>

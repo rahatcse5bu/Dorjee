@@ -8,6 +8,7 @@ import { AuthUser } from "../common/auth-user";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { CreateBkashPaymentDto } from "./dto/create-bkash-payment.dto";
+import { RedeemCouponDto } from "./dto/redeem-coupon.dto";
 import { CreateManualPaymentDto } from "./dto/create-manual-payment.dto";
 import { RefundPaymentDto } from "./dto/refund-payment.dto";
 import { ReviewPaymentDto } from "./dto/review-payment.dto";
@@ -31,7 +32,17 @@ export class PaymentsController {
       senderNumber: payload.senderNumber,
       transactionId: payload.transactionId,
       planCode: payload.planCode,
+      couponCode: payload.couponCode || undefined,
     });
+  }
+
+  /** Activates a plan with a coupon that makes it free (nothing to pay). */
+  @Post("shops/:shopId/payments/coupon")
+  @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+  @SkipSubscriptionCheck()
+  @RequirePermission(["subscription", "manage"])
+  redeemCoupon(@Param("shopId") shopId: string, @Body() payload: RedeemCouponDto) {
+    return this.paymentsService.redeemFreeCoupon(shopId, payload.planCode, payload.couponCode);
   }
 
   /** Starts a bKash checkout; the shop app redirects the user to the returned bkashURL. */
@@ -43,6 +54,7 @@ export class PaymentsController {
     return this.paymentsService.createBkash({
       shopId,
       planCode: payload.planCode,
+      couponCode: payload.couponCode || undefined,
       returnOrigin: payload.returnOrigin ?? req.get("origin"),
       callbackURL: bkashCallbackUrl(req),
     });
