@@ -13,7 +13,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
-import { FABRIC_SOURCES, ORDER_PRIORITIES, ORDER_STATUSES } from "../schemas/order.schema";
+import { FABRIC_SOURCES, MEASUREMENT_TYPES, ORDER_PRIORITIES, ORDER_STATUSES } from "../schemas/order.schema";
 
 class UpdateOrderItemDto {
   @IsOptional()
@@ -79,6 +79,10 @@ class UpdateOrderItemDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   fabricRate?: number;
+
+  @IsOptional()
+  @IsIn(MEASUREMENT_TYPES)
+  measurementType?: string;
 }
 
 export class UpdateOrderDto {

@@ -20,7 +20,7 @@ import {
 import { DraftItem, draftsToItems, ItemsEditor, itemToDraft } from "../../../components/orders/ItemsEditor";
 import { AssigneeSelect } from "../../../components/orders/AssigneeSelect";
 import { MeasurementValue } from "../../../components/orders/MeasurementField";
-import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, PriceBreakdown, PriorityToggle, UrgentBadge } from "../../../components/orders/OrderBits";
+import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, MeasurementTypeTag, PriceBreakdown, PriorityToggle, UrgentBadge } from "../../../components/orders/OrderBits";
 import { WhatsAppDialog, WhatsAppIcon } from "../../../components/orders/WhatsAppDialog";
 import { useToast } from "../../../components/Toast";
 import {
@@ -405,6 +405,11 @@ export default function OrderDetailPage() {
                     </div>
                     {canSeeAmounts && <PriceBreakdown item={item} className="mt-0.5 text-right" />}
                     <ItemFabricDetails item={item} />
+                    {item.measurementType && (
+                      <div className="mt-2">
+                        <MeasurementTypeTag item={item} />
+                      </div>
+                    )}
                     {measurements.length > 0 && (
                       <dl className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
                         {measurements.map(([label, value]) => (

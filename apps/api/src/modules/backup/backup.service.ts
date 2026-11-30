@@ -247,6 +247,7 @@ export class BackupService {
           ),
           quantity: Math.max(Math.round(num(item.quantity) ?? 1), 1),
           measurements: cleanMeasurements(item.measurements),
+          measurementType: item.measurementType === "ready" || item.measurementType === "taken" ? item.measurementType : undefined,
           fabricSource: (FABRIC_SOURCES as readonly string[]).includes(String(item.fabricSource)) ? item.fabricSource : undefined,
           fabric: str(item.fabric, 80),
           color: str(item.color, 60),

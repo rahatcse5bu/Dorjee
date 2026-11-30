@@ -212,6 +212,11 @@ export function ReceiptMemo({
                 {item.quantity > 1 && <span className="shrink-0 bg-black px-1.5 text-white">× {num(item.quantity)}</span>}
               </p>
               {fabricLine(item)}
+            {item.measurementType && (
+              <p className="text-[0.9em] font-bold text-black">
+                {t("mtype.label")}: {t(item.measurementType === "ready" ? "mtype.ready" : "mtype.taken")}
+              </p>
+            )}
               {measurements.length > 0 && (
                 <div className={`mt-1 grid gap-x-2 gap-y-0.5 ${narrow ? "grid-cols-2" : "grid-cols-3"}`}>
                   {measurements.map(([label, value]) => (

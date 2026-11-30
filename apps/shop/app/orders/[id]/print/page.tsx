@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound, Zap } from "lucide-react";
-import { ItemFabricDetails, PriceBreakdown } from "../../../../components/orders/OrderBits";
+import { ItemFabricDetails, MeasurementTypeTag, PriceBreakdown } from "../../../../components/orders/OrderBits";
 import { OrderQr, trackUrl } from "../../../../components/orders/OrderQr";
 import { ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
@@ -481,6 +481,11 @@ export default function PrintMemoPage() {
                       <div className={`w-1 shrink-0 ${accent.bar}`} />
                       <div className="min-w-0 flex-1 pl-2">
                         <ItemFabricDetails item={item} variant="print" />
+                        {item.measurementType && (
+                          <div className="mt-1">
+                            <MeasurementTypeTag item={item} variant="print" />
+                          </div>
+                        )}
                         {measurements.length > 0 && (
                           <div className="mt-1 grid grid-cols-4 gap-1 sm:grid-cols-8">
                             {measurements.map(([label, value]) => (

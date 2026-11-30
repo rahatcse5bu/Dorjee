@@ -14,7 +14,7 @@ import {
   Min,
   ValidateNested,
 } from "class-validator";
-import { FABRIC_SOURCES, ORDER_PRIORITIES, ORDER_STATUSES, PAYMENT_METHODS } from "../schemas/order.schema";
+import { FABRIC_SOURCES, MEASUREMENT_TYPES, ORDER_PRIORITIES, ORDER_STATUSES, PAYMENT_METHODS } from "../schemas/order.schema";
 
 class CreateOrderItemDto {
   @IsString()
@@ -79,6 +79,10 @@ class CreateOrderItemDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   fabricRate?: number;
+
+  @IsOptional()
+  @IsIn(MEASUREMENT_TYPES)
+  measurementType?: string;
 }
 
 export class CreateOrderDto {

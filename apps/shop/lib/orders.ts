@@ -79,6 +79,8 @@ export interface OrderItem {
   fabricRate?: number;
   quantity: number;
   measurements?: Measurements;
+  /** নেওয়া মাপ (taken from the body) or তৈরি মাপ (copied from a garment the customer brought). */
+  measurementType?: "taken" | "ready";
   /** Whose cloth it is: the customer's own or the shop's. */
   fabricSource?: "customer" | "shop";
   fabric?: string;

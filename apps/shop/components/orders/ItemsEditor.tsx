@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Palette, Plus, Ruler, Scissors, Trash2, X } from "lucide-react";
+import { Check, Palette, Plus, Ruler, Scissors, Trash2, X } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { usePermissions } from "../../lib/permissions";
 import {
@@ -30,6 +30,8 @@ export interface DraftItem {
   fabricRate: string;
   quantity: string;
   rows: Array<{ label: string; value: string }>;
+  /** নেওয়া মাপ (body) or তৈরি মাপ (from a ready garment). */
+  measurementType: "taken" | "ready";
   fabricSource: "" | "customer" | "shop";
   fabric: string;
   color: string;
@@ -49,6 +51,7 @@ export function newDraftItem(catalog: Catalog, customer: Customer | null | undef
     fabricRate: "",
     quantity: "1",
     rows: measurementRows(labelsForType(catalog, clothType), savedForType(catalog, customer, clothType)),
+    measurementType: "taken",
     ...EMPTY_DETAILS,
   };
 }
@@ -68,6 +71,7 @@ export function itemToDraft(item: OrderItem, catalog: Catalog): DraftItem {
     })(),
     quantity: String(item.quantity || 1),
     rows: measurementRows(labelsForType(catalog, item.clothType), item.measurements),
+    measurementType: item.measurementType === "ready" ? "ready" : "taken",
     fabricSource: item.fabricSource ?? "",
     fabric: item.fabric ?? "",
     color: item.color ?? "",
@@ -138,6 +142,7 @@ export function draftsToItems(drafts: DraftItem[]): OrderItem[] | ItemValidation
       ...(byLength ? { fabricQty: Number(draft.fabricQty), fabricRate: Number(draft.fabricRate) } : {}),
       quantity,
       measurements: rowsToMeasurements(draft.rows),
+      measurementType: draft.measurementType,
       fabricSource: draft.fabricSource || undefined,
       fabric: draft.fabric.trim() || undefined,
       color: draft.color.trim() || undefined,
@@ -372,6 +377,31 @@ export function ItemsEditor({
                   {t("orderForm.measurements")}
                 </span>
                 {prefillHint && Object.keys(savedForType(catalog, customer, item.clothType)).length > 0 && <span className="text-[11px] font-medium text-teal">{t("orderForm.prefilled")}</span>}
+              </div>
+              {/* Where the measurements came from: the body, or a garment the customer brought. */}
+              <div className="mb-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("mtype.label")}>
+                {(["taken", "ready"] as const).map((type) => {
+                  const on = item.measurementType === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => update(index, { measurementType: type })}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                        on ? "border-teal bg-teal/[0.08] text-teal" : "border-ink/15 bg-white text-ink/55 hover:border-ink/25 hover:text-ink"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded border ${on ? "border-teal bg-teal text-white" : "border-ink/25 bg-white"}`}
+                      >
+                        {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                      </span>
+                      {t(`mtype.${type}`)}
+                    </button>
+                  );
+                })}
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {item.rows.map((row, rowIndex) => {

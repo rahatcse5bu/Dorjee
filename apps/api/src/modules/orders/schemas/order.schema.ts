@@ -20,6 +20,9 @@ export const ORDER_SOURCES = ["shop", "customer"] as const;
 /** How soon the shop must finish it: urgent orders are flagged everywhere. */
 export const ORDER_PRIORITIES = ["normal", "urgent"] as const;
 
+/** Where an item's measurements came from: the customer's body (taken) or a garment they brought (ready). */
+export const MEASUREMENT_TYPES = ["taken", "ready"] as const;
+
 /** Whose cloth the garment is made from. */
 export const FABRIC_SOURCES = ["customer", "shop"] as const;
 
@@ -51,6 +54,10 @@ class OrderItem {
 
   @Prop({ type: Object, default: {} })
   measurements!: Record<string, string | number | boolean>;
+
+  // নেওয়া মাপ (taken from the body) or তৈরি মাপ (copied from a ready garment).
+  @Prop({ type: String, enum: MEASUREMENT_TYPES })
+  measurementType?: string;
 
   @Prop({ type: String, enum: FABRIC_SOURCES })
   fabricSource?: string;

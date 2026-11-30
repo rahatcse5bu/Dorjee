@@ -49,6 +49,7 @@ export class OrdersService {
       fabricRate?: number;
       quantity?: number;
       measurements?: Record<string, string | number | boolean>;
+      measurementType?: string;
       fabricSource?: string;
       fabric?: string;
       color?: string;
@@ -88,6 +89,7 @@ export class OrdersService {
         fabricRate: item.fabricRate,
         quantity: item.quantity ?? 1,
         measurements: item.measurements ?? {},
+        measurementType: item.measurementType || undefined,
         fabricSource: item.fabricSource || undefined,
         fabric: item.fabric?.trim() || undefined,
         color: item.color?.trim() || undefined,

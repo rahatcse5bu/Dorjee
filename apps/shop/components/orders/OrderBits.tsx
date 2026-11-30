@@ -1,6 +1,6 @@
 "use client";
 
-import { Smartphone, Zap } from "lucide-react";
+import { Ruler, Smartphone, Zap } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { daysUntilDelivery, hasFabricDetails, OPEN_STATUSES, Order, OrderItem, ORDER_STATUSES, priceParts } from "../../lib/orders";
 import { StatusBadge } from "../ui";
@@ -153,5 +153,24 @@ export function PriorityToggle({ value, onChange }: { value: "normal" | "urgent"
         );
       })}
     </div>
+  );
+}
+
+/** Tag for where an item's measurements came from: নেওয়া মাপ or তৈরি মাপ. */
+export function MeasurementTypeTag({ item, variant = "screen" }: { item: OrderItem; variant?: "screen" | "print" }) {
+  const { t } = useI18n();
+  if (!item.measurementType) return null;
+  const ready = item.measurementType === "ready";
+  const style =
+    variant === "print"
+      ? "border border-ink/40 text-ink"
+      : ready
+        ? "bg-brass/[0.12] text-[#8a5f28]"
+        : "bg-teal/[0.08] text-teal";
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold ${style}`}>
+      <Ruler className="h-3 w-3" />
+      {t(ready ? "mtype.ready" : "mtype.taken")}
+    </span>
   );
 }
