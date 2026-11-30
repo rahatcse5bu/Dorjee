@@ -133,6 +133,8 @@ export interface Order {
   deliveryDate?: string | null;
   assignedTo?: string | null;
   notes?: string;
+  /** Urgent orders are flagged in red everywhere, including the memo. */
+  priority?: "normal" | "urgent";
   /** "customer" when the customer placed it from the customer app. */
   source?: "shop" | "customer";
   customerNote?: string;
@@ -170,6 +172,8 @@ export const STATUS_STYLE: Record<string, { dot: string; badge: string }> = {
   delivered: { dot: "bg-teal", badge: "bg-teal/10 text-teal ring-1 ring-inset ring-teal/20" },
   cancelled: { dot: "bg-coral", badge: "bg-coral/10 text-coral ring-1 ring-inset ring-coral/20" },
 };
+
+export const isUrgent = (order: Pick<Order, "priority">) => order.priority === "urgent";
 
 export function formatOrderNo(order: Pick<Order, "_id" | "orderNo">) {
   return order.orderNo ? `#${String(order.orderNo).padStart(4, "0")}` : `#${order._id.slice(-6).toUpperCase()}`;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound, Zap } from "lucide-react";
 import { ItemFabricDetails, PriceBreakdown } from "../../../../components/orders/OrderBits";
 import { OrderQr, trackUrl } from "../../../../components/orders/OrderQr";
 import { ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
@@ -210,6 +210,12 @@ export default function PrintMemoPage() {
             <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] ${c.pill}`}>{copyLabel}</span>
             <p className={`mt-1 text-[9px] uppercase tracking-wider ${c.label}`}>{t("memo.orderNo")}</p>
             <p className={`font-mono text-xl font-bold leading-none ${c.number}`}>{formatOrderNo(order)}</p>
+            {order.priority === "urgent" && (
+              <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-coral px-2 py-0.5 text-[10px] font-bold text-white ring-2 ring-white/70">
+                <Zap className="h-3 w-3 fill-current" />
+                {t("priority.urgent")}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -450,6 +456,12 @@ export default function PrintMemoPage() {
                     {/* One header row: what to make, for which order and customer, by when. */}
                     <div className={`flex items-center gap-2 px-2 py-1 ${accent.soft}`}>
                       <span className="font-mono text-sm font-bold text-ink">{formatOrderNo(order)}</span>
+                      {order.priority === "urgent" && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-coral px-1.5 py-px text-[10px] font-bold text-white">
+                          <Zap className="h-2.5 w-2.5 fill-current" />
+                          {t("priority.urgent")}
+                        </span>
+                      )}
                       <span className={`flex items-center gap-1 text-sm font-bold ${accent.text}`}>
                         <Ruler className="h-3.5 w-3.5" />
                         {item.clothType}

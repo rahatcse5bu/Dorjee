@@ -13,7 +13,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
-import { FABRIC_SOURCES, ORDER_STATUSES } from "../schemas/order.schema";
+import { FABRIC_SOURCES, ORDER_PRIORITIES, ORDER_STATUSES } from "../schemas/order.schema";
 
 class UpdateOrderItemDto {
   @IsOptional()
@@ -82,6 +82,10 @@ class UpdateOrderItemDto {
 }
 
 export class UpdateOrderDto {
+  @IsOptional()
+  @IsIn(ORDER_PRIORITIES)
+  priority?: string;
+
   @IsOptional()
   @IsString()
   customerId?: string;

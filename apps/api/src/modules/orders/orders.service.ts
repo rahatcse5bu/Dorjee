@@ -284,6 +284,7 @@ export class OrdersService {
       orderNo: order.orderNo ?? null,
       customerName: customer?.name ?? null,
       status: order.status,
+      priority: order.priority ?? "normal",
       statusHistory: (order.statusHistory ?? []).map((h) => ({ status: h.status, at: h.at })),
       items: items.map((item) => ({ clothType: item.clothType, quantity: item.quantity ?? 1 })),
       payable,
@@ -329,6 +330,7 @@ export class OrdersService {
     }
 
     if (payload.discount !== undefined) order.discount = payload.discount;
+    if (payload.priority !== undefined) order.priority = payload.priority;
     this.assertDiscountFits(order.amount, order.discount);
 
     if (payload.status && payload.status !== order.status) {

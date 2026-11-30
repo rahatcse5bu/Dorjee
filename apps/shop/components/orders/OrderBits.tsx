@@ -1,6 +1,6 @@
 "use client";
 
-import { Smartphone } from "lucide-react";
+import { Smartphone, Zap } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { daysUntilDelivery, hasFabricDetails, OPEN_STATUSES, Order, OrderItem, ORDER_STATUSES, priceParts } from "../../lib/orders";
 import { StatusBadge } from "../ui";
@@ -112,5 +112,46 @@ export function PriceBreakdown({ item, className = "" }: { item: OrderItem; clas
         <span className="text-ink/45"> ({t("price.yardsAt", { qty: num(parts.fabricQty), rate: money(parts.fabricRate) })})</span>
       ) : null}
     </p>
+  );
+}
+
+/** Red flag for urgent orders. */
+export function UrgentBadge({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <span
+      title={t("priority.urgent")}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-coral px-2 py-0.5 text-[11px] font-bold text-white shadow-sm"
+    >
+      <Zap className="h-3 w-3 fill-current" />
+      {!compact && t("priority.urgent")}
+    </span>
+  );
+}
+
+/** Normal / Urgent switch for an order. */
+export function PriorityToggle({ value, onChange }: { value: "normal" | "urgent"; onChange: (value: "normal" | "urgent") => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="grid grid-cols-2 gap-1 rounded-xl bg-ink/[0.05] p-1" role="radiogroup" aria-label={t("order.priority")}>
+      {(["normal", "urgent"] as const).map((option) => {
+        const on = value === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(option)}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+              on ? (option === "urgent" ? "bg-coral text-white shadow-sm" : "bg-white text-ink shadow-sm") : "text-ink/55 hover:text-ink"
+            }`}
+          >
+            {option === "urgent" && <Zap className={`h-3.5 w-3.5 ${on ? "fill-current" : ""}`} />}
+            {t(option === "urgent" ? "priority.urgent" : "priority.normal")}
+          </button>
+        );
+      })}
+    </div>
   );
 }

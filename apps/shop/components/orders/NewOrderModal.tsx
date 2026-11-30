@@ -18,6 +18,7 @@ import { usePermissions } from "../../lib/permissions";
 import { errorMessage, useSession } from "../../lib/session";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "../ui";
 import { AssigneeSelect } from "./AssigneeSelect";
+import { PriorityToggle } from "./OrderBits";
 import { DraftItem, draftsToItems, draftsTotal, ItemsEditor, newDraftItem } from "./ItemsEditor";
 
 function defaultDeliveryDate() {
@@ -61,6 +62,7 @@ export function NewOrderModal({
   const [advance, setAdvance] = useState("");
   const [advanceMethod, setAdvanceMethod] = useState<string>("cash");
   const [notes, setNotes] = useState("");
+  const [priority, setPriority] = useState<"normal" | "urgent">("normal");
   const [saveToProfile, setSaveToProfile] = useState(true);
 
   const [error, setError] = useState("");
@@ -79,6 +81,7 @@ export function NewOrderModal({
     setAdvance("");
     setAdvanceMethod("cash");
     setNotes("");
+    setPriority("normal");
     setSaveToProfile(can("customers", "manage"));
 
     void (async () => {
@@ -195,6 +198,7 @@ export function NewOrderModal({
             advanceMethod,
             deliveryDate: deliveryDate || undefined,
             assignedTo: assignedTo || undefined,
+            priority,
             notes: notes.trim() || undefined,
             status: "confirmed",
           }),
@@ -414,6 +418,10 @@ export function NewOrderModal({
         {/* Side panel: delivery, payment, totals */}
         <aside className="space-y-4">
           <div className="space-y-3 rounded-xl border border-ink/10 bg-paper/50 p-4">
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-ink/60">{t("order.priority")}</span>
+              <PriorityToggle value={priority} onChange={setPriority} />
+            </div>
             <Field label={t("orderForm.deliveryDate")}>
               <input
                 type="date"

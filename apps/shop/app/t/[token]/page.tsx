@@ -12,6 +12,7 @@ interface TrackedOrder {
   orderNo: number | null;
   customerName: string | null;
   status: string;
+  priority?: "normal" | "urgent";
   statusHistory: Array<{ status: string; at: string }>;
   items: Array<{ clothType: string; quantity: number }>;
   payable: number;
@@ -114,7 +115,12 @@ export default function TrackOrderPage() {
             <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-ink/10">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="text-2xl font-bold text-ink">{t("track.title", { no })}</h1>
+                  <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-ink">
+                    {t("track.title", { no })}
+                    {order.priority === "urgent" && (
+                      <span className="rounded-full bg-coral px-2.5 py-0.5 text-xs font-bold text-white">{t("priority.urgent")}</span>
+                    )}
+                  </h1>
                   {order.customerName && <p className="mt-0.5 text-sm text-ink/60">{t("track.for", { name: order.customerName })}</p>}
                 </div>
                 {!cancelled && order.deliveryDate && (

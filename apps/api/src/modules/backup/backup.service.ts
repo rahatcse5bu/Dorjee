@@ -289,6 +289,7 @@ export class BackupService {
         deliveryDate: date(raw.deliveryDate) ?? null,
         assignedTo: mapUser(raw.assignedTo),
         notes: str(raw.notes, 2000),
+        priority: raw.priority === "urgent" ? "urgent" : "normal",
         createdAt: date(raw.createdAt) ?? new Date(),
         updatedAt: date(raw.updatedAt) ?? new Date(),
       });

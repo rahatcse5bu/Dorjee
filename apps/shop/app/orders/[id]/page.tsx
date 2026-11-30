@@ -20,7 +20,7 @@ import {
 import { DraftItem, draftsToItems, ItemsEditor, itemToDraft } from "../../../components/orders/ItemsEditor";
 import { AssigneeSelect } from "../../../components/orders/AssigneeSelect";
 import { MeasurementValue } from "../../../components/orders/MeasurementField";
-import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, PriceBreakdown } from "../../../components/orders/OrderBits";
+import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, PriceBreakdown, PriorityToggle, UrgentBadge } from "../../../components/orders/OrderBits";
 import { WhatsAppDialog, WhatsAppIcon } from "../../../components/orders/WhatsAppDialog";
 import { useToast } from "../../../components/Toast";
 import {
@@ -83,7 +83,7 @@ export default function OrderDetailPage() {
   const [notFound, setNotFound] = useState(false);
 
   // Details form
-  const [details, setDetails] = useState({ status: "", deliveryDate: "", assignedTo: "", discount: "", notes: "" });
+  const [details, setDetails] = useState({ status: "", deliveryDate: "", assignedTo: "", discount: "", notes: "", priority: "normal" as "normal" | "urgent" });
   const [savingDetails, setSavingDetails] = useState(false);
   const [assigning, setAssigning] = useState(false);
 
@@ -103,6 +103,7 @@ export default function OrderDetailPage() {
     setDetails({
       status: next.status,
       deliveryDate: toDateInput(next.deliveryDate),
+      priority: next.priority === "urgent" ? "urgent" : "normal",
       assignedTo: next.assignedTo ?? "",
       discount: next.discount ? String(next.discount) : "",
       notes: next.notes ?? "",
@@ -179,6 +180,7 @@ export default function OrderDetailPage() {
               status: details.status,
               deliveryDate: details.deliveryDate || null,
               notes: details.notes,
+              priority: details.priority,
               // Discount is hidden from users who can't see money, so never send it for them.
               ...(canSeeAmounts ? { discount: Number(details.discount) || 0 } : {}),
             }
@@ -301,6 +303,7 @@ export default function OrderDetailPage() {
   const detailsDirty =
     details.status !== order.status ||
     details.deliveryDate !== toDateInput(order.deliveryDate) ||
+    details.priority !== (order.priority === "urgent" ? "urgent" : "normal") ||
     (canSeeAmounts && (Number(details.discount) || 0) !== (order.discount ?? 0)) ||
     details.notes !== (order.notes ?? "");
 
@@ -316,6 +319,7 @@ export default function OrderDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-bold text-ink sm:text-3xl">{t("order.title", { no: formatOrderNo(order) })}</h1>
               <StatusBadge status={order.status} />
+              {order.priority === "urgent" && <UrgentBadge />}
               {order.source === "customer" && <FromCustomerBadge />}
             </div>
             <p className="mt-1 text-sm shop-quiet">{t("order.created", { date: date(order.createdAt) })}</p>
@@ -607,6 +611,10 @@ export default function OrderDetailPage() {
             </Field>
             {canEdit && (
             <>
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-ink/60">{t("order.priority")}</span>
+              <PriorityToggle value={details.priority} onChange={(priority) => setDetails((d) => ({ ...d, priority }))} />
+            </div>
             <Field label={t("orderForm.deliveryDate")}>
               <input
                 type="date"

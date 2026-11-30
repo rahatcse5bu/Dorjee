@@ -101,6 +101,11 @@ export function ReceiptMemo({
         )}
       </div>
       <p className={`my-1.5 bg-black py-0.5 text-center text-[0.9em] font-bold text-white ${spaced("tracking-[0.2em]")}`}>{t(copy)}</p>
+      {order.priority === "urgent" && (
+        <p className={`mb-1.5 border-2 border-black py-0.5 text-center text-[1.15em] font-bold text-black ${spaced("tracking-[0.2em]")}`}>
+          ⚡ {t("priority.urgent")} ⚡
+        </p>
+      )}
       <div className="flex items-end justify-between gap-2">
         <span className="text-[0.85em]">{t("memo.orderNo")}</span>
         <span className={`font-mono font-bold leading-none ${narrow ? "text-[1.5em]" : "text-[1.8em]"}`}>{formatOrderNo(order)}</span>

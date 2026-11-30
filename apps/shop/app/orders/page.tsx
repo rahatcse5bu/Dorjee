@@ -7,7 +7,7 @@ import { AlertTriangle, CalendarClock, ChevronRight, ClipboardList, Plus, Search
 import { NEW_ORDER_EVENT } from "../../components/BottomNav";
 import { NewOrderModal } from "../../components/orders/NewOrderModal";
 import { AssigneeSelect } from "../../components/orders/AssigneeSelect";
-import { DeliveryLabel, FromCustomerBadge, StatusSelect } from "../../components/orders/OrderBits";
+import { DeliveryLabel, FromCustomerBadge, StatusSelect, UrgentBadge } from "../../components/orders/OrderBits";
 import { WhatsAppDialog, WhatsAppIcon } from "../../components/orders/WhatsAppDialog";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, EmptyState, inputClass, PageHeader, Skeleton, StatusBadge } from "../../components/ui";
@@ -51,6 +51,7 @@ export default function OrdersPage() {
   const [query, setQuery] = useState("");
   const [onlyDue, setOnlyDue] = useState(false);
   const [onlyOverdue, setOnlyOverdue] = useState(false);
+  const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [onlyMine, setOnlyMine] = useState(user?.role === "tailor");
   const [showNew, setShowNew] = useState(false);
 
@@ -122,8 +123,9 @@ export default function OrdersPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/^#/, "");
-    return orders.filter((order) => {
+    const matching = orders.filter((order) => {
       if (tab === "active" && !OPEN_STATUSES.includes(order.status)) return false;
+      if (onlyUrgent && order.priority !== "urgent") return false;
       if (tab !== "active" && tab !== "all" && order.status !== tab) return false;
       if (onlyDue && dueAmount(order) <= 0) return false;
       if (onlyOverdue && !isOverdue(order)) return false;
@@ -137,7 +139,10 @@ export default function OrdersPage() {
         (customer?.phone.includes(q) ?? false)
       );
     });
-  }, [orders, customers, tab, query, onlyDue, onlyOverdue, onlyMine, user?.sub]);
+    // Unfinished urgent orders go to the top; the rest keep their order (newest first).
+    const urgentOpen = (o: Order) => o.priority === "urgent" && OPEN_STATUSES.includes(o.status);
+    return [...matching.filter(urgentOpen), ...matching.filter((o) => !urgentOpen(o))];
+  }, [orders, customers, tab, query, onlyDue, onlyOverdue, onlyMine, onlyUrgent, user?.sub]);
 
   const tabs: Array<{ key: StatusTab; label: string }> = [
     { key: "active", label: t("orders.filterActive") },
@@ -147,6 +152,7 @@ export default function OrdersPage() {
 
   const toggles = [
     ...(canSeeAmounts ? [{ on: onlyDue, set: setOnlyDue, label: t("orders.filterDue") }] : []),
+    { on: onlyUrgent, set: setOnlyUrgent, label: t("orders.filterUrgent") },
     { on: onlyOverdue, set: setOnlyOverdue, label: t("orders.filterOverdue") },
     ...(Object.keys(staff).length > 1 ? [{ on: onlyMine, set: setOnlyMine, label: t("orders.filterMine") }] : []),
   ];
@@ -275,6 +281,11 @@ export default function OrdersPage() {
                           <Link href={`/orders/${order._id}`} className="font-mono text-sm font-semibold text-ink hover:text-teal" onClick={(e) => e.stopPropagation()}>
                             {formatOrderNo(order)}
                           </Link>
+                          {order.priority === "urgent" && (
+                            <span className="ml-1.5 align-middle">
+                              <UrgentBadge />
+                            </span>
+                          )}
                           {order.source === "customer" && (
                             <span className="ml-1.5 align-middle">
                               <FromCustomerBadge compact />
@@ -351,6 +362,7 @@ export default function OrdersPage() {
                         <div className="min-w-0">
                           <p className="flex items-center gap-2">
                             <span className="font-mono text-sm font-semibold text-ink">{formatOrderNo(order)}</span>
+                            {order.priority === "urgent" && <UrgentBadge />}
                             {order.source === "customer" && <FromCustomerBadge compact />}
                             {isOverdue(order) && <AlertTriangle className="h-3.5 w-3.5 text-coral" />}
                           </p>

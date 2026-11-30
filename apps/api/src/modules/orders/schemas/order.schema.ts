@@ -17,6 +17,9 @@ export const PAYMENT_METHODS = ["cash", "bkash", "nagad", "card", "other"] as co
 /** Who created the order: shop staff, or the customer through the customer app. */
 export const ORDER_SOURCES = ["shop", "customer"] as const;
 
+/** How soon the shop must finish it: urgent orders are flagged everywhere. */
+export const ORDER_PRIORITIES = ["normal", "urgent"] as const;
+
 /** Whose cloth the garment is made from. */
 export const FABRIC_SOURCES = ["customer", "shop"] as const;
 
@@ -158,6 +161,9 @@ export class Order {
 
   @Prop({ type: String, enum: ORDER_SOURCES, default: "shop" })
   source?: string;
+
+  @Prop({ type: String, enum: ORDER_PRIORITIES, default: "normal" })
+  priority?: string;
 
   // What the customer wrote when ordering from the customer app; shown to the shop.
   @Prop({ trim: true })

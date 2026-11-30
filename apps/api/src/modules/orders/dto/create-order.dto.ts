@@ -14,7 +14,7 @@ import {
   Min,
   ValidateNested,
 } from "class-validator";
-import { FABRIC_SOURCES, ORDER_STATUSES, PAYMENT_METHODS } from "../schemas/order.schema";
+import { FABRIC_SOURCES, ORDER_PRIORITIES, ORDER_STATUSES, PAYMENT_METHODS } from "../schemas/order.schema";
 
 class CreateOrderItemDto {
   @IsString()
@@ -82,6 +82,10 @@ class CreateOrderItemDto {
 }
 
 export class CreateOrderDto {
+  @IsOptional()
+  @IsIn(ORDER_PRIORITIES)
+  priority?: string;
+
   @IsString()
   @IsNotEmpty()
   customerId!: string;
