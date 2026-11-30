@@ -29,7 +29,8 @@ export function PageShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const isPublicPage = !!pathname && PUBLIC_PATHS.includes(pathname);
+  // Order tracking pages (/t/…) are opened by customers scanning a memo; no sign-in.
+  const isPublicPage = !!pathname && (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/t/"));
   // The customer app (/my) has its own sign-in and frame.
   const isCustomerApp = !!pathname && (pathname === "/my" || pathname.startsWith("/my/"));
 

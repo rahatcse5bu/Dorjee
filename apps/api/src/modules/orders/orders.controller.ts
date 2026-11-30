@@ -25,7 +25,8 @@ type OrderLike = Record<string, unknown> & { orderItems?: Array<Record<string, u
 
 /** Removes prices and payments for users who may not see money. */
 function withoutFinancials<T extends OrderLike>(order: T): T {
-  const { amount: _a, discount: _d, paidAmount: _p, payments: _pay, ...rest } = order;
+  // The tracking code opens a public page with amounts, so it goes too.
+  const { amount: _a, discount: _d, paidAmount: _p, payments: _pay, trackToken: _t, ...rest } = order;
   return {
     ...rest,
     // Fabric length stays: tailors need it. The money parts go.
@@ -97,6 +98,13 @@ export class OrdersController {
       throw new ForbiddenException("You can only update the status of this order");
     }
     return this.present(user, shopId, await this.ordersService.update(shopId, orderId, payload, user.sub));
+  }
+
+  /** The code for the QR on the customer's memo. It shows amounts, so it needs payment access. */
+  @Post(":orderId/track-link")
+  @RequirePermission(["payments", "view"])
+  trackLink(@Param("shopId") shopId: string, @Param("orderId") orderId: string) {
+    return this.ordersService.trackToken(shopId, orderId);
   }
 
   @Post(":orderId/payments")

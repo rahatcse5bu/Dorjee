@@ -162,9 +162,15 @@ export class Order {
   // What the customer wrote when ordering from the customer app; shown to the shop.
   @Prop({ trim: true })
   customerNote?: string;
+
+  // Random code in the QR on the customer's memo; opens the public order-status
+  // page. Made the first time a memo is printed.
+  @Prop({ type: String })
+  trackToken?: string;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.index({ shopId: 1, status: 1, createdAt: -1 });
 OrderSchema.index({ shopId: 1, customerId: 1, createdAt: -1 });
 OrderSchema.index({ shopId: 1, orderNo: 1 });
+OrderSchema.index({ trackToken: 1 }, { unique: true, sparse: true });

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { randomBytes } from "crypto";
 import { InjectModel } from "@nestjs/mongoose";
 import { FilterQuery, isValidObjectId, Model } from "mongoose";
 import { AddPaymentDto } from "./dto/add-payment.dto";
@@ -8,6 +9,8 @@ import { CreateOrderDto } from "./dto/create-order.dto";
 import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrderCounter, OrderCounterDocument } from "./schemas/order-counter.schema";
 import { Order, OrderDocument } from "./schemas/order.schema";
+import { Customer, CustomerDocument } from "../customers/schemas/customer.schema";
+import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
 
 export interface ListOrdersFilter {
   customerId?: string;
@@ -23,6 +26,8 @@ export class OrdersService {
     private readonly counterModel: Model<OrderCounterDocument>,
     private readonly usersService: UsersService,
     private readonly notificationsService: NotificationsService,
+    @InjectModel(Shop.name) private readonly shopModel: Model<ShopDocument>,
+    @InjectModel(Customer.name) private readonly customerModel: Model<CustomerDocument>,
   ) {}
 
   /** Orders can be assigned to any active member of the same shop, whatever their role. */
@@ -241,6 +246,53 @@ export class OrdersService {
     }
     await this.notificationsService.customerOrderEvent(shopId, order, customer.name, "customer_order_cancelled");
     return order;
+  }
+
+  /**
+   * The order's tracking code for the memo QR, made on first use. 128 random
+   * bits, so codes can't be guessed from one another.
+   */
+  async trackToken(shopId: string, orderId: string) {
+    const order = await this.findDocument(shopId, orderId);
+    if (order.trackToken) return { token: order.trackToken };
+    const token = randomBytes(16).toString("base64url");
+    // Only set if still missing, so two memos printed at once share one code.
+    const updated = await this.orderModel
+      .findOneAndUpdate({ _id: order._id, trackToken: { $exists: false } }, { $set: { trackToken: token } }, { new: true })
+      .lean();
+    return { token: updated?.trackToken ?? (await this.findDocument(shopId, orderId)).trackToken! };
+  }
+
+  /**
+   * What the public tracking page shows: progress, garments and the bill. No
+   * measurements, customer phone, staff or internal notes.
+   */
+  async publicStatus(token: string) {
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) throw new NotFoundException("Order not found");
+    const order = await this.orderModel.findOne({ trackToken: token }).lean();
+    if (!order) throw new NotFoundException("Order not found");
+    const [shop, customer] = await Promise.all([
+      this.shopModel.findById(order.shopId).select("name phone ownerPhone address").lean(),
+      isValidObjectId(order.customerId) ? this.customerModel.findById(order.customerId).select("name").lean() : null,
+    ]);
+    const items = order.orderItems?.length
+      ? order.orderItems
+      : [{ clothType: order.clothType, quantity: 1 }];
+    const payable = Math.max((order.amount ?? 0) - (order.discount ?? 0), 0);
+    return {
+      shop: shop ? { name: shop.name, phone: shop.phone, ownerPhone: shop.ownerPhone ?? null, address: shop.address ?? null } : null,
+      orderNo: order.orderNo ?? null,
+      customerName: customer?.name ?? null,
+      status: order.status,
+      statusHistory: (order.statusHistory ?? []).map((h) => ({ status: h.status, at: h.at })),
+      items: items.map((item) => ({ clothType: item.clothType, quantity: item.quantity ?? 1 })),
+      payable,
+      paidAmount: order.paidAmount ?? 0,
+      due: order.status === "cancelled" ? 0 : Math.max(payable - (order.paidAmount ?? 0), 0),
+      deliveryDate: order.deliveryDate ?? null,
+      createdAt: (order as { createdAt?: Date }).createdAt ?? null,
+      updatedAt: (order as { updatedAt?: Date }).updatedAt ?? null,
+    };
   }
 
   async list(shopId: string, filter: ListOrdersFilter = {}) {

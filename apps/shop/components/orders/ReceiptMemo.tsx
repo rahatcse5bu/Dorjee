@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 import { MeasurementValue } from "./MeasurementField";
+import { OrderQr } from "./OrderQr";
 import { TranslationKey, useI18n } from "../../lib/i18n";
 import { Customer, dueAmount, formatOrderNo, Order, OrderItem, orderItems, orderPriceTotals, payable, priceParts } from "../../lib/orders";
 
@@ -27,12 +28,15 @@ export function ReceiptMemo({
   shop,
   width,
   showCustomerCopy,
+  trackLink,
 }: {
   order: Order;
   customer: Customer | null;
   shop: Shop;
   width: ReceiptWidth;
   showCustomerCopy: boolean;
+  /** Public order-status page; shown as a QR on the customer copy. */
+  trackLink?: string | null;
 }) {
   const { t, money, date, num, lang } = useI18n();
   // Letter-spacing breaks Bangla conjuncts apart, so it is for English only.
@@ -166,6 +170,12 @@ export function ReceiptMemo({
             <p className="mt-2 text-black">
               <span className="font-bold">{t("common.notes")}:</span> {order.notes}
             </p>
+          )}
+          {trackLink && (
+            <div className="mt-2 flex flex-col items-center gap-1">
+              <OrderQr url={trackLink} size={narrow ? "26mm" : "30mm"} />
+              <p className="text-center text-[0.9em] font-bold text-black">{t("memo.scan")}</p>
+            </div>
           )}
           <p className="mt-2 text-center text-[0.85em] text-black">{t("memo.thanks")}</p>
           <p className="mx-auto mt-5 w-3/4 border-t border-black pt-0.5 text-center text-[0.85em] text-black">{t("memo.signature")}</p>

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound } from "lucide-react";
 import { ItemFabricDetails, PriceBreakdown } from "../../../../components/orders/OrderBits";
+import { OrderQr, trackUrl } from "../../../../components/orders/OrderQr";
 import { ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
@@ -45,6 +46,8 @@ export default function PrintMemoPage() {
   const { can } = usePermissions();
   const showCustomerCopy = can("payments");
   const [order, setOrder] = useState<Order | null>(null);
+  // Public status page for the QR on the customer copy (only for staff who may see amounts).
+  const [trackLink, setTrackLink] = useState<string | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [failed, setFailed] = useState(false);
@@ -108,6 +111,11 @@ export default function PrintMemoPage() {
         setOrder(loaded);
         setCustomer(customerResult);
         setShop(shopResult);
+        if (showCustomerCopy) {
+          apiRequest<{ token: string }>(`/shops/${shopId}/orders/${orderId}/track-link`, { method: "POST" }, token)
+            .then(({ token: code }) => setTrackLink(trackUrl(code)))
+            .catch(() => setTrackLink(null)); // The memo prints without a QR rather than failing.
+        }
       } catch {
         setFailed(true);
       }
@@ -286,7 +294,7 @@ export default function PrintMemoPage() {
             className="bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none print:ring-0"
             style={{ width: paper, padding: "4mm" }}
           >
-            <ReceiptMemo order={order} customer={customer} shop={shop} width={paper} showCustomerCopy={showCustomerCopy} />
+            <ReceiptMemo order={order} customer={customer} shop={shop} width={paper} showCustomerCopy={showCustomerCopy} trackLink={trackLink} />
           </div>
         </div>
       </div>
@@ -352,11 +360,27 @@ export default function PrintMemoPage() {
                       <span className="font-semibold text-[#8a5f28]">{t("common.notes")}:</span> {order.notes}
                     </div>
                   )}
-                  {paidInFull && (
-                    <div className="inline-block -rotate-[8deg] rounded-xl border-[3px] border-emerald-600 px-5 py-1.5 text-2xl font-black uppercase tracking-[0.2em] text-emerald-600 opacity-80">
-                      {t("memo.paid")}
-                    </div>
-                  )}
+                  <div className="flex w-full items-end justify-between gap-3">
+                    {trackLink && (
+                      <div className="flex items-center gap-2.5 rounded-xl bg-teal/[0.06] p-2 pr-3 ring-1 ring-teal/15">
+                        <OrderQr url={trackLink} size="22mm" className="rounded-md bg-white p-1" />
+                        <div className="max-w-[46mm]">
+                          <p className="text-xs font-bold text-teal">{t("memo.scan")}</p>
+                          <p className="mt-0.5 text-[10px] leading-snug text-ink/55">{t("memo.scanSub")}</p>
+                        </div>
+                      </div>
+                    )}
+                    {paidInFull && (
+                      <div
+                        className={`inline-block -rotate-[8deg] rounded-xl border-[3px] border-emerald-600 px-5 py-1.5 text-2xl font-black text-emerald-600 opacity-80 ${
+                          // Letter-spacing breaks Bangla letters apart, so the stamp is spaced in English only.
+                          lang === "en" ? "uppercase tracking-[0.2em]" : ""
+                        }`}
+                      >
+                        {t("memo.paid")}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <dl className="w-64 space-y-1 rounded-xl bg-paper p-3 text-xs ring-1 ring-brass/20">
                   {split.fabric > 0 && (

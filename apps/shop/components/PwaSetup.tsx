@@ -84,7 +84,8 @@ export function PwaSetup() {
     else setInstallEvent(null);
   };
 
-  if (pathname?.endsWith("/print")) return null;
+  // Not on printed memos, nor on the order-tracking page customers open from a memo.
+  if (pathname?.endsWith("/print") || pathname?.startsWith("/t/")) return null;
   if (!installEvent && !showIosHint) return null;
 
   return (
