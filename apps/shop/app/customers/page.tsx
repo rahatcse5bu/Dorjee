@@ -10,6 +10,7 @@ import { Alert, btnIcon, btnPrimary, cardClass, EmptyState, inputClass, PageHead
 import { apiRequest } from "../../lib/api";
 import { CustomerUsage, isFull } from "../../lib/limits";
 import { LimitMeter } from "../../components/LimitMeter";
+import { DeleteCustomerDialog } from "../../components/DeleteCustomerDialog";
 import { useI18n } from "../../lib/i18n";
 import { Customer, dueAmount, Order } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
@@ -38,6 +39,7 @@ export default function CustomersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
   const [usage, setUsage] = useState<CustomerUsage | null>(null);
+  const [deleting, setDeleting] = useState<Customer | null>(null);
 
   async function load() {
     try {
@@ -77,15 +79,8 @@ export default function CustomersPage() {
     return customers.filter((c) => c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q));
   }, [customers, query]);
 
-  async function onDelete(customer: Customer) {
-    if (!window.confirm(t("customers.deleteConfirm"))) return;
-    try {
-      await apiRequest(`/shops/${shopId}/customers/${customer._id}`, { method: "DELETE" }, token);
-      setCustomers((prev) => prev.filter((c) => c._id !== customer._id));
-      toast(t("customers.deleted"));
-    } catch (err) {
-      toast(errorMessage(err, t("common.somethingWrong")), "error");
-    }
+  function onDelete(customer: Customer) {
+    setDeleting(customer);
   }
 
   // The customer list holds every customer, so its length is the live count.
@@ -177,7 +172,7 @@ export default function CustomersPage() {
                 <li
                   key={customer._id}
                   onClick={() => router.push(`/customers/${customer._id}`)}
-                  className="grid cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-teal/[0.03] md:grid-cols-[1.4fr_1fr_80px_110px_120px_88px]"
+                  className="grid cursor-pointer grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-teal/[0.03] md:grid-cols-[1.4fr_1fr_80px_110px_120px_88px]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal/10 text-sm font-bold text-teal">
@@ -227,6 +222,20 @@ export default function CustomersPage() {
                       <ChevronRight className="h-4 w-4 text-ink/30" />
                     )}
                   </div>
+                  {/* Phones: a delete button on each row (desktop has it with Edit above). */}
+                  {canManage && (
+                    <button
+                      type="button"
+                      className={`${btnIcon} -mr-2 hover:bg-coral/10 hover:text-coral md:hidden`}
+                      aria-label={`${t("common.delete")}: ${customer.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(customer);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -247,6 +256,14 @@ export default function CustomersPage() {
             toast(t("customers.created"));
             router.push(`/customers/${saved._id}`);
           }
+        }}
+      />
+      <DeleteCustomerDialog
+        customer={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={(customer) => {
+          setCustomers((prev) => prev.filter((c) => c._id !== customer._id));
+          void load();
         }}
       />
     </section>

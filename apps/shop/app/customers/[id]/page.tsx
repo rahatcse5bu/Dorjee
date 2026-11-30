@@ -5,11 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ClipboardList, MapPin, Pencil, Phone, Plus, Ruler, Save, Trash2, Users } from "lucide-react";
 import { CustomerAppCard } from "../../../components/CustomerAppCard";
+import { DeleteCustomerDialog } from "../../../components/DeleteCustomerDialog";
 import { CustomerFormModal } from "../../../components/CustomerFormModal";
 import { NewOrderModal } from "../../../components/orders/NewOrderModal";
 import { MeasurementInput } from "../../../components/orders/MeasurementField";
 import { useToast } from "../../../components/Toast";
 import {
+  btnDanger,
   btnIcon,
   btnPrimary,
   btnSecondary,
@@ -66,6 +68,7 @@ export default function CustomerProfilePage() {
   const [savingMeasurements, setSavingMeasurements] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -212,6 +215,12 @@ export default function CustomerProfilePage() {
               <button type="button" className={btnSecondary} onClick={() => setEditOpen(true)}>
                 <Pencil className="h-4 w-4" />
                 {t("common.edit")}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" className={btnDanger} onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="h-4 w-4" />
+                {t("common.delete")}
               </button>
             )}
             {canCreateOrders && (
@@ -403,6 +412,9 @@ export default function CustomerProfilePage() {
           router.push(`/orders/${order._id}`);
         }}
       />
+      {deleteOpen && (
+        <DeleteCustomerDialog customer={customer} onClose={() => setDeleteOpen(false)} onDeleted={() => router.push("/customers")} />
+      )}
     </section>
   );
 }

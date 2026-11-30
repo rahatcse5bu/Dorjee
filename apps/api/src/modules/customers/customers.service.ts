@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { isValidObjectId, Model } from "mongoose";
 import { Customer, CustomerDocument } from "./schemas/customer.schema";
+import { Order, OrderDocument } from "../orders/schemas/order.schema";
 import { CreateCustomerDto } from "./dto/create-customer.dto";
 import { UpdateCustomerDto } from "./dto/update-customer.dto";
 import { CustomerLimitsService } from "./customer-limits.service";
@@ -11,6 +12,7 @@ import { hashInviteCode, INVITE_TTL_DAYS, newInviteCode } from "../common/custom
 export class CustomersService {
   constructor(
     @InjectModel(Customer.name) private readonly customerModel: Model<CustomerDocument>,
+    @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
     private readonly limits: CustomerLimitsService,
   ) {}
 
@@ -72,11 +74,18 @@ export class CustomersService {
       .lean();
   }
 
-  async remove(shopId: string, customerId: string) {
-    const deleted = await this.customerModel.findOneAndDelete({ _id: customerId, shopId }).lean();
+  /**
+   * Deletes a customer. Their orders stay (shown without a name) unless
+   * withOrders is set, in which case the orders and their payments go too.
+   */
+  async remove(shopId: string, customerId: string, withOrders = false) {
+    const deleted = isValidObjectId(customerId)
+      ? await this.customerModel.findOneAndDelete({ _id: customerId, shopId }).lean()
+      : null;
     if (!deleted) {
       throw new NotFoundException("Customer not found");
     }
-    return { success: true };
+    const orders = withOrders ? await this.orderModel.deleteMany({ shopId, customerId }) : null;
+    return { success: true, deletedOrders: orders?.deletedCount ?? 0 };
   }
 }
