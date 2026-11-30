@@ -95,8 +95,14 @@ export function ReceiptMemo({
 
   return (
     <div
-      className="receipt bg-white font-mono leading-snug text-black"
-      style={{ width: `${RECEIPT_PRINT_WIDTH_MM[width]}mm`, fontSize: narrow ? "10.5px" : "12px" }}
+      className="receipt bg-white leading-snug text-black"
+      style={{
+        width: `${RECEIPT_PRINT_WIDTH_MM[width]}mm`,
+        fontSize: narrow ? "10.5px" : "12px",
+        // Monospace for Latin text; Bangla falls through to the app's Bangla font
+        // instead of whatever monospace fallback the system has.
+        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-bengali), monospace",
+      }}
     >
       {showCustomerCopy && (
         <>

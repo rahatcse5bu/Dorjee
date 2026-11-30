@@ -1,6 +1,6 @@
 import "./globals.css";
 import { ReactNode } from "react";
-import { Hind_Siliguri, Plus_Jakarta_Sans } from "next/font/google";
+import { Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import { PageShell } from "../components/PageShell";
 import { PwaSetup } from "../components/PwaSetup";
 import { ToastProvider } from "../components/Toast";
@@ -13,7 +13,9 @@ const bodyFont = Plus_Jakarta_Sans({
 });
 
 // Bengali glyphs fall through to this font, so mixed text renders cleanly.
-const bengaliFont = Hind_Siliguri({
+// Noto Sans Bengali rather than Hind Siliguri: Hind's ১ is a tiny squiggle at
+// regular weight, which made amounts like ৳১,২৫০ hard to read.
+const bengaliFont = Noto_Sans_Bengali({
   subsets: ["bengali"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-bengali",
