@@ -12,8 +12,13 @@ export class Shop {
   @Prop({ required: true, trim: true })
   ownerName!: string;
 
+  // The shop's number (দোকান নাম্বার).
   @Prop({ required: true, trim: true })
   phone!: string;
+
+  // The owner's own number (মালিক নাম্বার), shown on the customer's memo.
+  @Prop({ trim: true })
+  ownerPhone?: string;
 
   @Prop({ trim: true, lowercase: true })
   email?: string;

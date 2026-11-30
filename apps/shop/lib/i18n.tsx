@@ -378,6 +378,8 @@ const en = {
   "settings.sub": "Your shop's profile. It appears on printed memos.",
   "settings.info": "Shop information",
   "settings.updated": "Shop details updated",
+  "settings.shopPhone": "Shop phone",
+  "settings.ownerPhone": "Owner's phone",
 
   // Catalog
   "clothTypes.title": "Cloth types",
@@ -1160,6 +1162,8 @@ const bn: Record<TranslationKey, string> = {
   "settings.sub": "আপনার দোকানের প্রোফাইল। এটি প্রিন্ট করা মেমোতে দেখা যায়।",
   "settings.info": "দোকানের তথ্য",
   "settings.updated": "দোকানের তথ্য আপডেট হয়েছে",
+  "settings.shopPhone": "দোকান নাম্বার",
+  "settings.ownerPhone": "মালিক নাম্বার",
 
   "clothTypes.title": "পোশাকের ধরন",
   "clothTypes.sub": "আপনার দোকানে যে পোশাক বানানো হয়, আর প্রতিটির জন্য কোন মাপ নেওয়া হয়।",

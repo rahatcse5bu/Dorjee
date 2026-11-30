@@ -18,6 +18,7 @@ interface Shop {
   name: string;
   ownerName?: string;
   phone?: string;
+  ownerPhone?: string;
   address?: string;
 }
 
@@ -174,17 +175,24 @@ export default function PrintMemoPage() {
             </span>
             <div className="min-w-0">
               <p className={`text-xl font-bold leading-tight ${c.name}`}>{shop.name}</p>
-              <p className={`mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] ${c.sub}`}>
-                {shop.address && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3" />
-                    {shop.address}
-                  </span>
-                )}
+              {shop.address && (
+                <p className={`mt-0.5 inline-flex items-center gap-1 text-[10px] ${c.sub}`}>
+                  <MapPin className="h-3 w-3" />
+                  {shop.address}
+                </p>
+              )}
+              {/* Both numbers, labelled, so the customer knows whom they are calling. */}
+              <p className={`mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] ${c.sub}`}>
                 {shop.phone && (
                   <span className="inline-flex items-center gap-1">
                     <Phone className="h-3 w-3" />
-                    {shop.phone}
+                    {t("settings.shopPhone")}: <span className={`font-semibold ${c.name}`}>{shop.phone}</span>
+                  </span>
+                )}
+                {shop.ownerPhone && (
+                  <span className="inline-flex items-center gap-1">
+                    <Phone className="h-3 w-3" />
+                    {t("settings.ownerPhone")}: <span className={`font-semibold ${c.name}`}>{shop.ownerPhone}</span>
                   </span>
                 )}
               </p>

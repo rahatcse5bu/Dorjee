@@ -13,6 +13,7 @@ export const RECEIPT_PRINT_WIDTH_MM: Record<ReceiptWidth, number> = { "80mm": 72
 interface Shop {
   name: string;
   phone?: string;
+  ownerPhone?: string;
   address?: string;
 }
 
@@ -77,7 +78,23 @@ export function ReceiptMemo({
       <div className="text-center">
         <p className={`font-bold leading-tight text-black ${narrow ? "text-[1.25em]" : "text-[1.45em]"}`}>{shop.name}</p>
         {shop.address && <p className="text-black">{shop.address}</p>}
-        {shop.phone && <p className="text-black">{shop.phone}</p>}
+        {/* The customer copy shows both numbers, labelled; the workshop copy just the shop's. */}
+        {copy === "memo.customerCopy" ? (
+          <>
+            {shop.phone && (
+              <p className="text-black">
+                {t("settings.shopPhone")}: <span className="font-bold">{shop.phone}</span>
+              </p>
+            )}
+            {shop.ownerPhone && (
+              <p className="text-black">
+                {t("settings.ownerPhone")}: <span className="font-bold">{shop.ownerPhone}</span>
+              </p>
+            )}
+          </>
+        ) : (
+          shop.phone && <p className="text-black">{shop.phone}</p>
+        )}
       </div>
       <p className={`my-1.5 bg-black py-0.5 text-center text-[0.9em] font-bold text-white ${spaced("tracking-[0.2em]")}`}>{t(copy)}</p>
       <div className="flex items-end justify-between gap-2">

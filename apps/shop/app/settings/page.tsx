@@ -13,11 +13,12 @@ interface ShopProfile {
   name: string;
   ownerName: string;
   phone: string;
+  ownerPhone?: string;
   email?: string;
   address?: string;
 }
 
-const emptyShop: ShopProfile = { name: "", ownerName: "", phone: "", email: "", address: "" };
+const emptyShop: ShopProfile = { name: "", ownerName: "", phone: "", ownerPhone: "", email: "", address: "" };
 
 export default function SettingsPage() {
   const { t } = useI18n();
@@ -37,6 +38,7 @@ export default function SettingsPage() {
           name: result.name ?? "",
           ownerName: result.ownerName ?? "",
           phone: result.phone ?? "",
+          ownerPhone: result.ownerPhone ?? "",
           email: result.email ?? "",
           address: result.address ?? "",
         };
@@ -67,7 +69,8 @@ export default function SettingsPage() {
   const fields = [
     { key: "name" as const, label: t("auth.shopName"), icon: Store, required: true, type: "text" },
     { key: "ownerName" as const, label: t("auth.ownerName"), icon: User, required: true, type: "text" },
-    { key: "phone" as const, label: t("common.phone"), icon: Phone, required: true, type: "tel" },
+    { key: "phone" as const, label: t("settings.shopPhone"), icon: Phone, required: true, type: "tel" },
+    { key: "ownerPhone" as const, label: t("settings.ownerPhone"), icon: Phone, required: false, type: "tel" },
     { key: "email" as const, label: t("common.email"), icon: Mail, required: false, type: "email" },
   ];
 
