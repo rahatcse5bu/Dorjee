@@ -125,10 +125,12 @@ function PermissionGate({ pathname, children }: { pathname: string | null; child
               <CreditCard className="h-4 w-4" />
               {t("lock.cta")}
             </Link>
-            <Link href="/backup" className="inline-flex items-center gap-2 rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm font-semibold text-ink/70 hover:text-teal">
-              <DatabaseBackup className="h-4 w-4" />
-              {t("lock.backup")}
-            </Link>
+            {access.backupEnabled && (
+              <Link href="/backup" className="inline-flex items-center gap-2 rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm font-semibold text-ink/70 hover:text-teal">
+                <DatabaseBackup className="h-4 w-4" />
+                {t("lock.backup")}
+              </Link>
+            )}
           </div>
         )}
       </div>

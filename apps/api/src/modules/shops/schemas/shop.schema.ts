@@ -56,6 +56,10 @@ export class Shop {
   @Prop({ type: Number, default: null })
   appCustomerLimitOverride?: number | null;
 
+  // Backup download and restore are off until a Dorjee admin turns them on for this shop.
+  @Prop({ type: Boolean, default: false })
+  backupEnabled!: boolean;
+
   @Prop({ type: Object, default: undefined })
   rolePermissions?: Record<string, Record<string, string>>;
 }

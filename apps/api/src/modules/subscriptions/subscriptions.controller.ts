@@ -20,6 +20,6 @@ export class SubscriptionsController {
   /** Whether the shop is locked; open to every user of the shop so the app can show why. */
   @Get("access")
   access(@Param("shopId") shopId: string) {
-    return this.subscriptionsService.getAccess(shopId);
+    return this.subscriptionsService.getAppAccess(shopId);
   }
 }

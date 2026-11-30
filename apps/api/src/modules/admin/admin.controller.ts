@@ -3,6 +3,7 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { AdminService } from "./admin.service";
+import { UpdateShopBackupDto } from "./dto/update-shop-backup.dto";
 import { UpdateShopLimitsDto } from "./dto/update-shop-limits.dto";
 
 @Controller("admin")
@@ -28,5 +29,12 @@ export class AdminController {
   @Roles("super_admin", "admin_finance")
   updateLimits(@Param("shopId") shopId: string, @Body() dto: UpdateShopLimitsDto) {
     return this.adminService.updateShopLimits(shopId, dto);
+  }
+
+  /** Turns backup download and restore on or off for one shop (off by default). */
+  @Put("shops/:shopId/backup")
+  @Roles("super_admin", "admin_finance")
+  updateBackup(@Param("shopId") shopId: string, @Body() dto: UpdateShopBackupDto) {
+    return this.adminService.updateShopBackup(shopId, dto.enabled);
   }
 }

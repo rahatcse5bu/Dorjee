@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import PaymentsTable, { AdminPayment, planLabel } from "../../../components/PaymentsTable";
 import RefundDialog from "../../../components/RefundDialog";
+import ShopBackupCard from "../../../components/ShopBackupCard";
 import ShopLimitsCard, { CustomerUsage } from "../../../components/ShopLimitsCard";
 import { apiRequest } from "../../../lib/api";
 import { getAdminToken, getAdminUser } from "../../../lib/auth";
@@ -35,6 +36,7 @@ interface Overview {
     address?: string;
     createdAt: string;
     clothTypes?: string[];
+    backupEnabled?: boolean;
   };
   subscription: {
     status: string;
@@ -280,6 +282,16 @@ export default function ShopDetailsPage() {
           usage={data.limits}
           canEdit={role === "super_admin" || role === "admin_finance"}
           onSaved={(limits) => setData((d) => (d ? { ...d, limits } : d))}
+        />
+      </div>
+
+      {/* Backup */}
+      <div className="mb-6">
+        <ShopBackupCard
+          shopId={shop._id}
+          enabled={!!shop.backupEnabled}
+          canEdit={role === "super_admin" || role === "admin_finance"}
+          onSaved={(backupEnabled) => setData((d) => (d ? { ...d, shop: { ...d.shop, backupEnabled } } : d))}
         />
       </div>
 

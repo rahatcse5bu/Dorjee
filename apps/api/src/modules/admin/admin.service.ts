@@ -34,12 +34,20 @@ export class AdminService {
     return this.limits.usage(shopId);
   }
 
+  /** Turns backup download and restore on or off for one shop. */
+  async updateShopBackup(shopId: string, enabled: boolean) {
+    if (!isValidObjectId(shopId)) throw new NotFoundException("Shop not found");
+    const updated = await this.shopModel.updateOne({ _id: shopId }, { $set: { backupEnabled: enabled } });
+    if (updated.matchedCount === 0) throw new NotFoundException("Shop not found");
+    return { backupEnabled: enabled };
+  }
+
   /** Everything the admin app shows on a shop's page. Order contents and customer details stay private. */
   async shopOverview(shopId: string): Promise<Record<string, unknown>> {
     if (!isValidObjectId(shopId)) throw new NotFoundException("Shop not found");
     const shop = (await this.shopModel
       .findById(shopId)
-      .select("name ownerName phone email address createdAt updatedAt clothTypes measurementLabels")
+      .select("name ownerName phone email address createdAt updatedAt clothTypes measurementLabels backupEnabled")
       .lean()) as Record<string, unknown> | null;
     if (!shop) throw new NotFoundException("Shop not found");
 

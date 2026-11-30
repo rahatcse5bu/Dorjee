@@ -13,6 +13,8 @@ export interface SubscriptionAccess {
   status: string;
   trialEndsAt: string | null;
   nextBillingDate: string | null;
+  /** Backup download and restore; off until a Dorjee admin turns it on for the shop. */
+  backupEnabled?: boolean;
 }
 
 interface AccessValue {

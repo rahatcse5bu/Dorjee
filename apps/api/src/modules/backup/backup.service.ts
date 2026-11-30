@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { ClientSession, Connection, Model, Types } from "mongoose";
 import { CustomerLimitsService } from "../customers/customer-limits.service";
@@ -59,6 +59,13 @@ export class BackupService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     private readonly limits: CustomerLimitsService,
   ) {}
+
+  /** Backups stay off until a Dorjee admin turns them on for the shop. */
+  async assertEnabled(shopId: string) {
+    const shop = await this.shopModel.findById(shopId).select("backupEnabled").lean();
+    if (!shop) throw new NotFoundException("Shop not found");
+    if (!shop.backupEnabled) throw new ForbiddenException("Backup is turned off for this shop. Contact Dorjee support to turn it on.");
+  }
 
   async export(shopId: string) {
     const shop = await this.shopModel.findById(shopId).lean();

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { Model } from "mongoose";
+import { isValidObjectId, Model } from "mongoose";
+import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
 import { addDays, addMonths, Plan } from "./plans";
 import { PlatformSettingsService } from "./platform-settings.service";
 import { Subscription, SubscriptionDocument } from "./schemas/subscription.schema";
@@ -11,7 +12,17 @@ export class SubscriptionsService {
     @InjectModel(Subscription.name)
     private readonly subscriptionModel: Model<SubscriptionDocument>,
     private readonly settings: PlatformSettingsService,
+    @InjectModel(Shop.name) private readonly shopModel: Model<ShopDocument>,
   ) {}
+
+  /** Access plus the per-shop features the shop app shows or hides. */
+  async getAppAccess(shopId: string) {
+    const [access, shop] = await Promise.all([
+      this.getAccess(shopId),
+      isValidObjectId(shopId) ? this.shopModel.findById(shopId).select("backupEnabled").lean() : null,
+    ]);
+    return { ...access, backupEnabled: !!shop?.backupEnabled };
+  }
 
   upsertTrial(shopId: string, trialEndsAt: Date) {
     return this.subscriptionModel

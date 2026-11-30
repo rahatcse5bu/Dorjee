@@ -21,6 +21,7 @@ import { clearShopAuth, getShopUser } from "../lib/auth";
 import { NotificationBell } from "./NotificationBell";
 import { TranslationKey, useI18n } from "../lib/i18n";
 import { PermissionModule, usePermissions } from "../lib/permissions";
+import { useSubscriptionAccess } from "../lib/subscription";
 
 interface NavItem {
   href: string;
@@ -30,6 +31,8 @@ interface NavItem {
   module?: PermissionModule;
   /** Shown only to the shop owner (e.g. backups, which hold every record). */
   ownerOnly?: boolean;
+  /** Shown only when a Dorjee admin has turned backups on for the shop. */
+  needsBackup?: boolean;
 }
 
 const mainNav: NavItem[] = [
@@ -45,7 +48,7 @@ const setupNav: NavItem[] = [
   { href: "/cloth-types", label: "nav.clothTypes", icon: Scissors, module: "catalog" },
   { href: "/settings", label: "nav.settings", icon: Settings2, module: "settings" },
   { href: "/subscription", label: "nav.subscription", icon: CreditCard, module: "subscription" },
-  { href: "/backup", label: "nav.backup", icon: DatabaseBackup, ownerOnly: true },
+  { href: "/backup", label: "nav.backup", icon: DatabaseBackup, ownerOnly: true, needsBackup: true },
 ];
 
 export function SidebarNav({ onNavigate, showBell = true }: { onNavigate?: () => void; showBell?: boolean }) {
@@ -54,6 +57,7 @@ export function SidebarNav({ onNavigate, showBell = true }: { onNavigate?: () =>
   const { t, lang, setLang } = useI18n();
   const user = getShopUser();
   const { can } = usePermissions();
+  const backupEnabled = !!useSubscriptionAccess().access?.backupEnabled;
 
   function handleLogout() {
     clearShopAuth();
@@ -61,7 +65,10 @@ export function SidebarNav({ onNavigate, showBell = true }: { onNavigate?: () =>
   }
 
   const visible = (items: NavItem[]) =>
-    items.filter((item) => (!item.module || can(item.module)) && (!item.ownerOnly || user?.role === "shop_owner"));
+    items.filter(
+      (item) =>
+        (!item.module || can(item.module)) && (!item.ownerOnly || user?.role === "shop_owner") && (!item.needsBackup || backupEnabled),
+    );
   const setupItems = visible(setupNav);
 
   function renderLink(item: NavItem) {

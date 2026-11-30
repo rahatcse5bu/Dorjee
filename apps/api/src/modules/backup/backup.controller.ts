@@ -14,15 +14,17 @@ import { RestoreBackupDto } from "./dto/restore-backup.dto";
 export class BackupController {
   constructor(private readonly backupService: BackupService) {}
 
-  // Owners can always take their data with them, paid or not.
+  // Where an admin has turned backups on, owners can take their data with them, paid or not.
   @Get()
   @SkipSubscriptionCheck()
-  export(@Param("shopId") shopId: string) {
+  async export(@Param("shopId") shopId: string) {
+    await this.backupService.assertEnabled(shopId);
     return this.backupService.export(shopId);
   }
 
   @Post("restore")
-  restore(@Param("shopId") shopId: string, @Body() dto: RestoreBackupDto) {
+  async restore(@Param("shopId") shopId: string, @Body() dto: RestoreBackupDto) {
+    await this.backupService.assertEnabled(shopId);
     return this.backupService.restore(shopId, dto.backup, dto.mode);
   }
 }

@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
+import { Shop, ShopSchema } from "../shops/schemas/shop.schema";
 import { Subscription, SubscriptionSchema } from "./schemas/subscription.schema";
 import { PlansController, PlatformSettingsController } from "./plans.controller";
 import { PlatformSettingsService } from "./platform-settings.service";
@@ -14,6 +15,7 @@ import { SubscriptionsService } from "./subscriptions.service";
     MongooseModule.forFeature([
       { name: Subscription.name, schema: SubscriptionSchema },
       { name: PlatformSettings.name, schema: PlatformSettingsSchema },
+      { name: Shop.name, schema: ShopSchema },
     ]),
   ],
   controllers: [SubscriptionsController, PlansController, PlatformSettingsController],

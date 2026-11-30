@@ -7,6 +7,7 @@ import { Alert, btnDanger, btnPrimary, btnSecondary, cardClass, EmptyState, Page
 import { apiRequest } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { errorMessage, useSession } from "../../lib/session";
+import { useSubscriptionAccess } from "../../lib/subscription";
 
 interface BackupFile {
   format: string;
@@ -42,6 +43,7 @@ export default function BackupPage() {
   const { t, num, date } = useI18n();
   const toast = useToast();
   const { user, token, shopId } = useSession();
+  const { access, loading: accessLoading } = useSubscriptionAccess();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -56,6 +58,16 @@ export default function BackupPage() {
 
   if (user?.role !== "shop_owner") {
     return <EmptyState icon={Lock} title={t("backup.ownerOnly")} />;
+  }
+  if (!accessLoading && !access?.backupEnabled) {
+    return (
+      <section className="space-y-5">
+        <PageHeader title={t("backup.title")} />
+        <div className={cardClass}>
+          <EmptyState icon={Lock} title={<span className="text-ink">{t("backup.disabled")}</span>} action={<p className="max-w-sm text-sm text-ink/60">{t("backup.disabledBody")}</p>} />
+        </div>
+      </section>
+    );
   }
 
   /** Downloads the shop's current data; returns false if it failed. */
