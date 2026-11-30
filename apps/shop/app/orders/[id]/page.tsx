@@ -21,6 +21,7 @@ import { DraftItem, draftsToItems, ItemsEditor, itemToDraft } from "../../../com
 import { AssigneeSelect } from "../../../components/orders/AssigneeSelect";
 import { MeasurementValue } from "../../../components/orders/MeasurementField";
 import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, PriceBreakdown } from "../../../components/orders/OrderBits";
+import { WhatsAppDialog, WhatsAppIcon } from "../../../components/orders/WhatsAppDialog";
 import { useToast } from "../../../components/Toast";
 import {
   Alert,
@@ -75,6 +76,7 @@ export default function OrderDetailPage() {
 
   const [order, setOrder] = useState<Order | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [catalog, setCatalog] = useState<Catalog>(EMPTY_CATALOG);
   const [loading, setLoading] = useState(true);
@@ -319,6 +321,10 @@ export default function OrderDetailPage() {
             <p className="mt-1 text-sm shop-quiet">{t("order.created", { date: date(order.createdAt) })}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button type="button" className={`${btnSecondary} text-[#128C7E]`} onClick={() => setWhatsAppOpen(true)}>
+              <WhatsAppIcon />
+              {t("wa.button")}
+            </button>
             <Link href={`/orders/${order._id}/print`} target="_blank" className={btnSecondary}>
               <Printer className="h-4 w-4" />
               {t("order.printMemo")}
@@ -699,6 +705,7 @@ export default function OrderDetailPage() {
           {itemsError && <Alert>{itemsError}</Alert>}
         </div>
       </Modal>
+      <WhatsAppDialog open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} order={order} customer={customer} />
     </section>
   );
 }

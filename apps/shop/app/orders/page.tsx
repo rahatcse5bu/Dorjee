@@ -8,6 +8,7 @@ import { NEW_ORDER_EVENT } from "../../components/BottomNav";
 import { NewOrderModal } from "../../components/orders/NewOrderModal";
 import { AssigneeSelect } from "../../components/orders/AssigneeSelect";
 import { DeliveryLabel, FromCustomerBadge, StatusSelect } from "../../components/orders/OrderBits";
+import { WhatsAppDialog, WhatsAppIcon } from "../../components/orders/WhatsAppDialog";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, EmptyState, inputClass, PageHeader, Skeleton, StatusBadge } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
@@ -40,6 +41,8 @@ export default function OrdersPage() {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Record<string, Customer>>({});
+  // The order whose WhatsApp message dialog is open.
+  const [whatsAppFor, setWhatsAppFor] = useState<Order | null>(null);
   const [staff, setStaff] = useState<Record<string, StaffMember>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -313,8 +316,21 @@ export default function OrdersPage() {
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           <StatusSelect order={order} onChange={(s) => void changeStatus(order, s)} />
                         </td>
-                        <td className="px-2 py-3 text-ink/30">
-                          <ChevronRight className="h-4 w-4" />
+                        <td className="px-2 py-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-1">
+                            {customer?.phone && (
+                              <button
+                                type="button"
+                                onClick={() => setWhatsAppFor(order)}
+                                title={t("wa.title")}
+                                aria-label={`${t("wa.title")}: ${formatOrderNo(order)}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#128C7E] transition hover:bg-[#25D366]/10"
+                              >
+                                <WhatsAppIcon />
+                              </button>
+                            )}
+                            <ChevronRight className="h-4 w-4 text-ink/30" />
+                          </div>
                         </td>
                       </tr>
                     );
@@ -329,8 +345,8 @@ export default function OrdersPage() {
                 const customer = customers[order.customerId];
                 const due = dueAmount(order);
                 return (
-                  <li key={order._id}>
-                    <Link href={`/orders/${order._id}`} className="block px-4 py-3.5 active:bg-ink/[0.03]">
+                  <li key={order._id} className="flex items-stretch">
+                    <Link href={`/orders/${order._id}`} className="block min-w-0 flex-1 px-4 py-3.5 active:bg-ink/[0.03]">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="flex items-center gap-2">
@@ -361,6 +377,16 @@ export default function OrdersPage() {
                         )}
                       </div>
                     </Link>
+                    {customer?.phone && (
+                      <button
+                        type="button"
+                        onClick={() => setWhatsAppFor(order)}
+                        aria-label={`${t("wa.title")}: ${formatOrderNo(order)}`}
+                        className="flex w-12 shrink-0 items-center justify-center border-l border-ink/[0.06] text-[#128C7E] active:bg-[#25D366]/10"
+                      >
+                        <WhatsAppIcon className="h-5 w-5" />
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -378,6 +404,14 @@ export default function OrdersPage() {
           router.push(`/orders/${order._id}`);
         }}
       />
+      {whatsAppFor && (
+        <WhatsAppDialog
+          open
+          onClose={() => setWhatsAppFor(null)}
+          order={whatsAppFor}
+          customer={customers[whatsAppFor.customerId]}
+        />
+      )}
     </section>
   );
 }

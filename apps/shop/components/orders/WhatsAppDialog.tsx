@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Copy, MessageCircle } from "lucide-react";
+import { apiRequest } from "../../lib/api";
+import { TranslationKey, useI18n } from "../../lib/i18n";
+import { Customer, dueAmount, formatOrderNo, Order, orderItems } from "../../lib/orders";
+import { usePermissions } from "../../lib/permissions";
+import { useSession } from "../../lib/session";
+import { whatsappLink } from "../../lib/whatsapp";
+import { useToast } from "../Toast";
+import { Alert, btnSecondary, inputClass, Modal } from "../ui";
+
+type Template = "received" | "ready" | "due" | "thanks";
+
+// The shop's name rarely changes; read it once per page load.
+let shopNameCache: Promise<string> | null = null;
+
+/** The template that fits where the order is. */
+function suggested(order: Order, canSeeAmounts: boolean): Template {
+  if (order.status === "ready") return "ready";
+  if (order.status === "delivered") return canSeeAmounts && dueAmount(order) > 0 ? "due" : "thanks";
+  return "received";
+}
+
+/** A brand-coloured WhatsApp glyph, so the button is recognisable at a glance. */
+export function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.03a8.1 8.1 0 0 1-4.14-1.13l-.3-.18-3.07.89.9-2.99-.2-.31a8.13 8.13 0 1 1 6.81 3.72Zm4.46-6.08c-.24-.12-1.45-.72-1.68-.8-.22-.08-.39-.12-.55.12-.16.25-.63.8-.77.96-.14.17-.28.19-.53.07a6.64 6.64 0 0 1-1.95-1.21 7.33 7.33 0 0 1-1.36-1.69c-.14-.25-.01-.38.11-.5.11-.11.24-.29.37-.43.12-.15.16-.25.24-.41.08-.17.04-.31-.02-.44-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.31 2.75 2.75 0 0 0-.86 2.04 4.77 4.77 0 0 0 1 2.53 10.9 10.9 0 0 0 4.17 3.69c.58.25 1.04.4 1.4.51.58.19 1.12.16 1.54.1.47-.07 1.45-.6 1.66-1.17.2-.57.2-1.06.14-1.17-.06-.1-.22-.16-.47-.28Z" />
+    </svg>
+  );
+}
+
+/**
+ * Opens WhatsApp with a ready-made message to the order's customer. The text
+ * follows the app language and stays editable; amounts only appear for staff
+ * who may see payments.
+ */
+export function WhatsAppDialog({
+  open,
+  onClose,
+  order,
+  customer,
+}: {
+  open: boolean;
+  onClose: () => void;
+  order: Order;
+  customer: Pick<Customer, "name" | "phone"> | null | undefined;
+}) {
+  const { t, money, date, num } = useI18n();
+  const toast = useToast();
+  const { token, shopId } = useSession();
+  const canSeeAmounts = usePermissions().can("payments");
+  const [shopName, setShopName] = useState("");
+  const [template, setTemplate] = useState<Template>(() => suggested(order, canSeeAmounts));
+  const [text, setText] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    shopNameCache ??= apiRequest<{ name: string }>(`/shops/${shopId}`, {}, token)
+      .then((shop) => shop.name)
+      .catch(() => {
+        shopNameCache = null;
+        return "";
+      });
+    void shopNameCache.then(setShopName);
+    setTemplate(suggested(order, canSeeAmounts));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, order._id]);
+
+  const due = dueAmount(order);
+  const templates = useMemo<Template[]>(
+    () => ["received", "ready", ...(canSeeAmounts && due > 0 ? (["due"] as const) : []), "thanks"],
+    [canSeeAmounts, due],
+  );
+
+  // Rebuild the message whenever the template (or the data it uses) changes.
+  useEffect(() => {
+    if (!open) return;
+    const items = orderItems(order)
+      .map((item) => (item.quantity > 1 ? `${item.clothType} ×${num(item.quantity)}` : item.clothType))
+      .join(", ");
+    const amount = money(due);
+    const vars = {
+      name: customer?.name ?? "",
+      shop: shopName,
+      no: formatOrderNo(order),
+      items,
+      amount,
+      dateLine: order.deliveryDate ? t("wa.dateLine", { date: date(order.deliveryDate) }) : "",
+      dueLine: canSeeAmounts && due > 0 ? t("wa.dueLine", { amount }) : "",
+    };
+    setText(t(`wa.msg.${template}` as TranslationKey, vars));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, template, shopName, order, customer?.name]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(t("wa.copied"));
+    } catch {
+      // Clipboard blocked; the text is on screen to copy by hand.
+    }
+  }
+
+  const phone = customer?.phone?.trim();
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("wa.title")}
+      icon={MessageCircle}
+      footer={
+        <>
+          <button type="button" className={btnSecondary} onClick={() => void copy()} disabled={!text}>
+            <Copy className="h-4 w-4" />
+            {t("wa.copy")}
+          </button>
+          {phone ? (
+            <a
+              href={whatsappLink(phone, text)}
+              target="_blank"
+              rel="noreferrer"
+              onClick={onClose}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1ebe5b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/40 focus-visible:ring-offset-2"
+            >
+              <WhatsAppIcon />
+              {t("wa.open")}
+            </a>
+          ) : null}
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {phone ? (
+          <p className="text-sm font-medium text-ink/70">{t("wa.to", { name: customer?.name ?? "—", phone })}</p>
+        ) : (
+          <Alert>{t("wa.noPhone")}</Alert>
+        )}
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("wa.title")}>
+          {templates.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={template === key}
+              onClick={() => setTemplate(key)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                template === key ? "bg-[#25D366] text-white" : "border border-ink/15 bg-white text-ink/65 hover:text-ink"
+              }`}
+            >
+              {t(`wa.t.${key}` as TranslationKey)}
+            </button>
+          ))}
+        </div>
+        <textarea
+          className={`${inputClass} min-h-[150px] leading-relaxed`}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-label={t("wa.title")}
+        />
+        <p className="text-xs text-ink/50">{t("wa.hint")}</p>
+      </div>
+    </Modal>
+  );
+}

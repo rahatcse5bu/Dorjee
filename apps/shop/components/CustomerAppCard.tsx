@@ -7,15 +7,11 @@ import { useI18n } from "../lib/i18n";
 import { CustomerUsage, isFull } from "../lib/limits";
 import { Customer } from "../lib/orders";
 import { errorMessage } from "../lib/session";
+import { whatsappLink } from "../lib/whatsapp";
 import { LimitMeter } from "./LimitMeter";
 import { useToast } from "./Toast";
 import { btnPrimary, btnSecondary, cardClass } from "./ui";
 
-/** WhatsApp wants the number in international form without "+". */
-function whatsappNumber(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  return digits.startsWith("880") ? digits : digits.startsWith("0") ? `88${digits}` : digits;
-}
 
 /**
  * Lets the shop invite a customer to the customer app, where they see their
@@ -152,7 +148,7 @@ export function CustomerAppCard({
               className={btnPrimary}
               target="_blank"
               rel="noreferrer"
-              href={`https://wa.me/${whatsappNumber(customer.phone)}?text=${encodeURIComponent(t("app.shareText", { link, code: invite.code }))}`}
+              href={whatsappLink(customer.phone, t("app.shareText", { link, code: invite.code }))}
             >
               <MessageCircle className="h-4 w-4" />
               {t("app.whatsapp")}
