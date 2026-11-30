@@ -3,8 +3,22 @@
 import { ReactNode } from "react";
 import { Languages } from "lucide-react";
 import { useI18n } from "../lib/i18n";
+import { SupportWhatsAppButton } from "./SupportWhatsApp";
 
-export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) {
+export function AuthLayout({
+  title,
+  subtitle,
+  children,
+  footer,
+  support = false,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  footer: ReactNode;
+  /** Show Dorjee's WhatsApp support button (shop sign-in pages, not the customer app). */
+  support?: boolean;
+}) {
   const { t, lang, setLang } = useI18n();
   return (
     <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
@@ -27,6 +41,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         <section className="shop-surface rounded-2xl p-6 sm:p-8">{children}</section>
         <p className="text-center text-sm text-ink/60">{footer}</p>
       </div>
+      {support && <SupportWhatsAppButton />}
     </div>
   );
 }

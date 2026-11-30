@@ -19,6 +19,8 @@ export interface EffectiveSettings extends CustomerLimitSettings {
   trialDays: number;
   graceDays: number;
   bkashNumber: string;
+  /** Dorjee support WhatsApp; empty when not set. */
+  supportWhatsapp: string;
   cashoutPerThousand: number;
   manualPaymentEnabled: boolean;
   bkashOnlineEnabled: boolean;
@@ -59,6 +61,7 @@ export class PlatformSettingsService {
       trialDays: saved?.trialDays ?? DEFAULT_PAYMENT_SETTINGS.trialDays,
       graceDays: saved?.graceDays ?? DEFAULT_PAYMENT_SETTINGS.graceDays,
       bkashNumber: saved?.bkashNumber || DEFAULT_PAYMENT_SETTINGS.bkashNumber,
+      supportWhatsapp: saved?.supportWhatsapp ?? DEFAULT_PAYMENT_SETTINGS.supportWhatsapp,
       cashoutPerThousand: saved?.cashoutPerThousand ?? DEFAULT_PAYMENT_SETTINGS.cashoutPerThousand,
       manualPaymentEnabled: saved?.manualPaymentEnabled ?? true,
       bkashOnlineEnabled,
@@ -97,6 +100,7 @@ export class PlatformSettingsService {
         trialDays: dto.trialDays ?? current.trialDays,
         graceDays: dto.graceDays ?? current.graceDays,
         bkashNumber: dto.bkashNumber ?? current.bkashNumber,
+        supportWhatsapp: dto.supportWhatsapp ?? current.supportWhatsapp,
         cashoutPerThousand: dto.cashoutPerThousand ?? current.cashoutPerThousand,
         manualPaymentEnabled: manual,
         bkashOnlineEnabled: online,

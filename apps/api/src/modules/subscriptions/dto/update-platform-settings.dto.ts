@@ -51,6 +51,11 @@ export class UpdatePlatformSettingsDto {
   @Matches(/^01[3-9]\d{8}$/, { message: "bKash number must look like 01712345678" })
   bkashNumber?: string;
 
+  // Empty string clears it (hides the WhatsApp button).
+  @IsOptional()
+  @Matches(/^(01[3-9]\d{8})?$/, { message: "WhatsApp number must look like 01712345678" })
+  supportWhatsapp?: string;
+
   @IsOptional()
   @IsNumber()
   @Min(0)

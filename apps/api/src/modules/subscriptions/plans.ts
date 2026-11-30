@@ -18,6 +18,7 @@ export interface Plan {
 /** Defaults used until an admin saves settings. */
 export const DEFAULT_PAYMENT_SETTINGS = {
   bkashNumber: process.env.BKASH_NUMBER ?? "01793278360",
+  supportWhatsapp: process.env.SUPPORT_WHATSAPP ?? "01793278360",
   cashoutPerThousand: 18.75,
   trialDays: 7,
   graceDays: 0,

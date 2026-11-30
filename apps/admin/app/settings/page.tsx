@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { AlertCircle, AlertTriangle, CheckCircle, Clock, CreditCard, Loader2, Settings, Smartphone, Tag, Users } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle, Clock, CreditCard, Loader2, MessageCircle, Settings, Smartphone, Tag, Users } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { getAdminToken, getAdminUser } from "../../lib/auth";
 
@@ -17,6 +17,7 @@ interface PlatformSettings {
   trialDays: number;
   graceDays: number;
   bkashNumber: string;
+  supportWhatsapp: string;
   cashoutPerThousand: number;
   manualPaymentEnabled: boolean;
   bkashOnlineEnabled: boolean;
@@ -131,6 +132,7 @@ export default function SettingsPage() {
             trialDays: settings.trialDays,
             graceDays: settings.graceDays,
             bkashNumber: settings.bkashNumber.trim(),
+            supportWhatsapp: (settings.supportWhatsapp ?? "").trim(),
             cashoutPerThousand: settings.cashoutPerThousand,
             manualPaymentEnabled: settings.manualPaymentEnabled,
             bkashOnlineEnabled: settings.bkashOnlineEnabled,
@@ -294,6 +296,19 @@ export default function SettingsPage() {
                 aria-label="Cash-out charge per 1000"
               />
               <span className="text-xs text-slate-400">tk / 1,000</span>
+            </Row>
+            <Row label="Support WhatsApp" hint="Shown as a WhatsApp button on the website. Leave empty to hide it.">
+              <MessageCircle className="w-4 h-4 text-slate-400" />
+              <input
+                type="tel"
+                pattern="^01[3-9][0-9]{8}$"
+                placeholder="01XXXXXXXXX"
+                value={settings.supportWhatsapp ?? ""}
+                disabled={locked}
+                onChange={(e) => set("supportWhatsapp", e.target.value)}
+                className={`${inputClass} w-40 font-mono`}
+                aria-label="Support WhatsApp number"
+              />
             </Row>
           </Section>
 

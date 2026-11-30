@@ -19,6 +19,9 @@ import {
 } from "lucide-react";
 import { clearShopAuth, getShopUser } from "../lib/auth";
 import { NotificationBell } from "./NotificationBell";
+import { useSupportWhatsApp } from "./SupportWhatsApp";
+import { WhatsAppIcon } from "./orders/WhatsAppDialog";
+import { whatsappLink } from "../lib/whatsapp";
 import { TranslationKey, useI18n } from "../lib/i18n";
 import { PermissionModule, usePermissions } from "../lib/permissions";
 import { useSubscriptionAccess } from "../lib/subscription";
@@ -58,6 +61,7 @@ export function SidebarNav({ onNavigate, showBell = true }: { onNavigate?: () =>
   const user = getShopUser();
   const { can } = usePermissions();
   const backupEnabled = !!useSubscriptionAccess().access?.backupEnabled;
+  const supportNumber = useSupportWhatsApp();
 
   function handleLogout() {
     clearShopAuth();
@@ -122,6 +126,18 @@ export function SidebarNav({ onNavigate, showBell = true }: { onNavigate?: () =>
       )}
 
       <div className="mt-auto space-y-2 pt-6">
+        {supportNumber && (
+          <a
+            href={whatsappLink(supportNumber, t("support.waMessage"))}
+            target="_blank"
+            rel="noreferrer"
+            onClick={onNavigate}
+            className="flex w-full items-center gap-3 rounded-xl border border-[#25D366]/30 bg-[#25D366]/[0.06] px-3 py-2.5 text-sm font-medium text-[#128C4A] transition hover:bg-[#25D366]/[0.12]"
+          >
+            <WhatsAppIcon className="h-[18px] w-[18px] shrink-0" />
+            <span className="flex-1 text-left">{t("support.whatsapp")}</span>
+          </a>
+        )}
         <button
           type="button"
           onClick={() => setLang(lang === "en" ? "bn" : "en")}

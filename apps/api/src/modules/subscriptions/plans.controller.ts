@@ -33,6 +33,13 @@ export class PlansController {
       graceDays: s.graceDays,
     };
   }
+
+  /** How to reach Dorjee support; the website shows a WhatsApp button when set. */
+  @Get("support")
+  async support() {
+    const s = await this.settings.get();
+    return { whatsapp: s.supportWhatsapp || null };
+  }
 }
 
 /** Platform settings for the admin app. */

@@ -15,6 +15,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import { SupportWhatsAppButton } from "../components/SupportWhatsApp";
 import { btnPrimary, btnSecondary } from "../components/ui";
 import { API_BASE } from "../lib/api";
 import { getShopToken } from "../lib/auth";
@@ -357,6 +358,7 @@ export default function HomePage() {
           <p>{t("home.footer")}</p>
         </div>
       </footer>
+      <SupportWhatsAppButton />
     </div>
   );
 }

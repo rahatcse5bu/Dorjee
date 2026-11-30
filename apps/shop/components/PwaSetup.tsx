@@ -92,7 +92,7 @@ export function PwaSetup() {
     <div
       role="dialog"
       aria-label={t("pwa.title")}
-      className={`fixed inset-x-3 ${customerApp ? "bottom-[calc(1rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"} z-50 mx-auto max-w-md rounded-2xl bg-white p-4 shadow-xl ring-1 ring-ink/10 sm:left-auto sm:right-6 sm:mx-0 lg:bottom-6`}
+      className={`fixed inset-x-3 ${customerApp ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] lg:bottom-6" : "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-24"} z-50 mx-auto max-w-md rounded-2xl bg-white p-4 shadow-xl ring-1 ring-ink/10 sm:left-auto sm:right-6 sm:mx-0`}
     >
       <div className="flex items-start gap-3">
         <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />

@@ -40,6 +40,10 @@ export class PlatformSettings {
   @Prop({ trim: true })
   bkashNumber!: string;
 
+  /** WhatsApp number for Dorjee support, shown on the website; empty hides the button. */
+  @Prop({ trim: true })
+  supportWhatsapp?: string;
+
   @Prop({ default: 18.75 })
   cashoutPerThousand!: number;
 

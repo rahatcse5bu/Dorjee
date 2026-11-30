@@ -49,6 +49,7 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
+      support
       title={t("auth.registerTitle")}
       subtitle={t("auth.registerSub", { days: num(trialDays) })}
       footer={

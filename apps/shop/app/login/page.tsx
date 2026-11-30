@@ -57,6 +57,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
+      support
       title={t("auth.welcome")}
       subtitle={t("auth.signInSub")}
       footer={
