@@ -2,7 +2,7 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "./api";
-import { getShopToken, getShopUser } from "./auth";
+import { getShopToken, getShopUser, readUserCache, writeUserCache } from "./auth";
 
 export const MODULES = ["orders", "customers", "payments", "inventory", "staff", "catalog", "settings", "subscription", "reports"] as const;
 export type PermissionModule = (typeof MODULES)[number];
@@ -22,10 +22,16 @@ interface PermissionsValue {
 
 const PermissionsContext = createContext<PermissionsValue | null>(null);
 
+const CACHE_KEY = "dorjee_perm_cache";
+type PermissionsResult = { mine: Record<PermissionModule, PermissionLevel>; matrix: PermissionMatrix };
+
 export function PermissionsProvider({ children }: { children: ReactNode }) {
-  const [mine, setMine] = useState<Partial<Record<PermissionModule, PermissionLevel>>>({});
-  const [matrix, setMatrix] = useState<PermissionMatrix>({});
-  const [loading, setLoading] = useState(true);
+  // Start from the last known permissions so the app opens at once; the API
+  // still checks every request, and the fresh answer replaces these.
+  const [cached] = useState(() => readUserCache<PermissionsResult>(CACHE_KEY));
+  const [mine, setMine] = useState<Partial<Record<PermissionModule, PermissionLevel>>>(cached?.mine ?? {});
+  const [matrix, setMatrix] = useState<PermissionMatrix>(cached?.matrix ?? {});
+  const [loading, setLoading] = useState(!cached);
 
   const refresh = useCallback(async () => {
     const shopId = getShopUser()?.shopId;
@@ -35,13 +41,10 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const result = await apiRequest<{ mine: Record<PermissionModule, PermissionLevel>; matrix: PermissionMatrix }>(
-        `/shops/${shopId}/permissions`,
-        {},
-        token,
-      );
+      const result = await apiRequest<PermissionsResult>(`/shops/${shopId}/permissions`, {}, token);
       setMine(result.mine);
       setMatrix(result.matrix);
+      writeUserCache(CACHE_KEY, result);
     } finally {
       setLoading(false);
     }

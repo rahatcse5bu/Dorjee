@@ -5,10 +5,14 @@
  *    so API calls (orders, customers, payments, auth) always go to the network.
  *  - /_next/static/* files are content-hashed and immutable: cache-first.
  *  - Icons and fonts: stale-while-revalidate.
- *  - Page navigations: network-first; if the device is offline, the last copy
- *    of that page is shown, or /offline.html when there is none.
+ *  - Page navigations: network-first, started in parallel with the worker's own
+ *    start-up (navigation preload). If the network is slow (over 3 s) the last
+ *    copy of that page is shown while the fresh one is saved for next time; if
+ *    the device is offline, the last copy or /offline.html. Pages are only the
+ *    app shell: all shop data comes from the API, never from this cache.
  */
-const VERSION = "v1";
+const VERSION = "v2";
+const SLOW_NETWORK_MS = 3000;
 const STATIC_CACHE = `dorjee-static-${VERSION}`;
 const PAGE_CACHE = `dorjee-pages-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -34,6 +38,7 @@ self.addEventListener("activate", (event) => {
             .map((k) => caches.delete(k))
         )
       )
+      .then(() => self.registration.navigationPreload?.enable())
       .then(() => self.clients.claim())
   );
 });
@@ -58,15 +63,30 @@ async function staleWhileRevalidate(request) {
   return cached || network;
 }
 
-async function networkFirstPage(request) {
+async function networkFirstPage(event) {
+  const { request } = event;
   const cache = await caches.open(PAGE_CACHE);
-  try {
-    const response = await fetch(request);
-    if (response.ok && response.type === "basic") cache.put(request, response.clone());
-    return response;
-  } catch {
-    return (await cache.match(request)) || (await caches.match(OFFLINE_URL));
+  const network = Promise.resolve(event.preloadResponse)
+    .then((preloaded) => preloaded || fetch(request))
+    .then((response) => {
+      if (response.ok && (response.type === "basic" || response.type === "default")) {
+        event.waitUntil(cache.put(request, response.clone()));
+      }
+      return response;
+    });
+  network.catch(() => {});
+
+  const cached = await cache.match(request);
+  if (!cached) {
+    try {
+      return await network;
+    } catch {
+      return (await caches.match(OFFLINE_URL)) || Response.error();
+    }
   }
+  // A saved copy exists: use the network if it answers in time, else the copy.
+  const slow = new Promise((resolve) => setTimeout(() => resolve(cached), SLOW_NETWORK_MS));
+  return Promise.race([network.catch(() => cached), slow]);
 }
 
 self.addEventListener("fetch", (event) => {
@@ -76,7 +96,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return; // API and third parties: untouched
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstPage(request));
+    event.respondWith(networkFirstPage(event));
     return;
   }
   if (url.pathname.startsWith("/_next/static/")) {

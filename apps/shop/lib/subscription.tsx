@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { apiRequest } from "./api";
-import { getShopToken, getShopUser } from "./auth";
+import { getShopToken, getShopUser, readUserCache, writeUserCache } from "./auth";
 
 /** Fired by apiRequest when the API refuses a call because the subscription ended. */
 export const SUBSCRIPTION_LOCKED_EVENT = "dorjee:subscription-locked";
@@ -28,10 +28,13 @@ const AccessContext = createContext<AccessValue>({ loading: true, access: null, 
 /** Pages that stay open after the subscription ends, so the shop can pay or take its data. */
 export const OPEN_WHEN_LOCKED = ["/subscription", "/backup"];
 
+const ACCESS_CACHE_KEY = "dorjee_access_cache";
+
 export function SubscriptionAccessProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [access, setAccess] = useState<SubscriptionAccess | null>(null);
-  const [loading, setLoading] = useState(true);
+  // The last known state lets pages open at once; it is re-checked right away.
+  const [access, setAccess] = useState<SubscriptionAccess | null>(() => readUserCache<SubscriptionAccess>(ACCESS_CACHE_KEY));
+  const [loading, setLoading] = useState(() => !readUserCache<SubscriptionAccess>(ACCESS_CACHE_KEY));
 
   const refresh = useCallback(async () => {
     const shopId = getShopUser()?.shopId;
@@ -41,7 +44,9 @@ export function SubscriptionAccessProvider({ children }: { children: ReactNode }
       return;
     }
     try {
-      setAccess(await apiRequest<SubscriptionAccess>(`/shops/${shopId}/subscription/access`, {}, token));
+      const fresh = await apiRequest<SubscriptionAccess>(`/shops/${shopId}/subscription/access`, {}, token);
+      setAccess(fresh);
+      writeUserCache(ACCESS_CACHE_KEY, fresh);
     } catch {
       // Leave the last known state; the API still refuses calls if the shop is locked.
     } finally {
