@@ -18,6 +18,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { DailyDeliveries } from "../../components/DailyDeliveries";
 import { btnPrimary, cardClass, inputClass, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
@@ -207,14 +208,6 @@ export default function DashboardPage() {
       : []),
   ];
 
-  const scheduleGroups: Array<{ key: keyof typeof m.groups; label: TranslationKey; tone: string }> = [
-    { key: "overdue", label: "dash.group.overdue", tone: "text-coral" },
-    { key: "today", label: "dash.group.today", tone: "text-teal" },
-    { key: "tomorrow", label: "dash.group.tomorrow", tone: "text-ink/70" },
-    { key: "week", label: "dash.group.week", tone: "text-ink/50" },
-  ];
-  const scheduleCount = Object.values(m.groups).reduce((s, g) => s + g.length, 0);
-
   const hovered = hoverBar !== null ? m.series[hoverBar] : null;
 
   return (
@@ -350,6 +343,9 @@ export default function DashboardPage() {
             )}
           </div>
 
+          {/* Deliveries and money, day by day */}
+          <DailyDeliveries orders={scoped} customers={customers} loading={loading} canSeeAmounts={canSeeAmounts} isTailor={isTailor} />
+
           {/* Collections chart */}
           {canSeeMoney && (
           <div className={`${cardClass} p-5`}>
@@ -412,66 +408,6 @@ export default function DashboardPage() {
           </div>
           )}
 
-          {/* Delivery schedule */}
-          <div className={`${cardClass} overflow-hidden`}>
-            <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3.5">
-              <h2 className="flex items-center gap-2 font-semibold text-ink">
-                <CalendarClock className="h-4 w-4 text-teal" />
-                {isTailor ? t("dash.myWork") : t("dash.deliveries")}
-              </h2>
-              <Link href="/orders" className="inline-flex items-center gap-1 text-sm font-medium text-teal hover:underline">
-                {t("dash.viewAll")}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-            {loading ? (
-              <div className="space-y-3 p-5">
-                <Skeleton className="h-10" />
-                <Skeleton className="h-10" />
-              </div>
-            ) : scheduleCount === 0 ? (
-              <p className="px-5 py-10 text-center text-sm text-ink/50">{t("dash.upcomingEmpty")}</p>
-            ) : (
-              <div className="divide-y divide-ink/[0.06]">
-                {scheduleGroups
-                  .filter((g) => m.groups[g.key].length > 0)
-                  .map((g) => (
-                    <div key={g.key}>
-                      <p className={`bg-paper/60 px-5 py-2 text-xs font-semibold uppercase tracking-wider ${g.tone}`}>
-                        {t(g.label)} · {num(m.groups[g.key].length)}
-                      </p>
-                      <ul className="divide-y divide-ink/[0.05]">
-                        {m.groups[g.key].slice(0, 6).map((order) => {
-                          const customer = customers[order.customerId];
-                          const due = dueAmount(order);
-                          return (
-                            <li key={order._id}>
-                              <Link href={`/orders/${order._id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-teal/[0.03]">
-                                <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_STYLE[order.status]?.dot ?? "bg-ink/30"}`} />
-                                <div className="min-w-0 flex-1">
-                                  <p className="flex items-center gap-2 text-sm">
-                                    <span className="font-mono font-semibold text-ink">{formatOrderNo(order)}</span>
-                                    <span className="truncate font-medium text-ink/80">{customer?.name ?? t("common.deletedCustomer")}</span>
-                                  </p>
-                                  <p className="truncate text-xs text-ink/50">
-                                    {orderItems(order).map((i) => i.clothType).join(", ")} · {t(`status.${order.status}` as TranslationKey)}
-                                  </p>
-                                </div>
-                                <div className="text-right text-xs">
-                                  <p className="text-ink/60">{date(order.deliveryDate)}</p>
-                                  {canSeeAmounts && due > 0 && <p className="font-semibold text-coral">{money(due)}</p>}
-                                </div>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-ink/25" />
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Side column */}
