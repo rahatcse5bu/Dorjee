@@ -158,7 +158,7 @@ export function WhatsAppDialog({
           ))}
         </div>
         <textarea
-          className={`${inputClass} min-h-[150px] leading-relaxed`}
+          className={`${inputClass} min-h-[230px] leading-relaxed`}
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label={t("wa.title")}
