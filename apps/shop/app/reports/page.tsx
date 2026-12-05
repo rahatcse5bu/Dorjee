@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { BarList, ColumnChart, ColumnDatum } from "../../components/charts";
+import { StatsQuickSummary } from "../../components/StatsQuickSummary";
 import { cardClass, EmptyState, inputClass, PageHeader, Skeleton, btnSecondary } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
@@ -393,6 +394,9 @@ export default function StatisticsPage() {
           </button>
         }
       />
+
+      {/* Fixed periods and today's deliveries; not affected by the filters below */}
+      {loading ? <Skeleton className="h-72" /> : <StatsQuickSummary orders={orders} customers={customers} canSeeMoney={canSeeMoney} />}
 
       {/* Filters: one row above all the charts */}
       <div className={`${cardClass} space-y-3 p-4`}>
