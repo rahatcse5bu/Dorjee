@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { Mail, MapPin, Phone, Save, Settings2, Store, User } from "lucide-react";
+import { MessageTemplatesCard } from "../../components/MessageTemplatesCard";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, inputClass, PageHeader, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
@@ -138,6 +139,8 @@ export default function SettingsPage() {
         </div>
         )}
       </form>
+
+      <MessageTemplatesCard canEdit={canEdit} />
     </section>
   );
 }

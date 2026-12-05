@@ -1,25 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Copy, MessageCircle } from "lucide-react";
+import { Copy, MessageCircle, MessageSquareText } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
-import { Customer, dueAmount, formatOrderNo, Order, orderItems } from "../../lib/orders";
+import { fillTemplate, loadShopMessagingInfo, MessageKind, orderMessageValues, ShopMessagingInfo, smsLink } from "../../lib/messages";
+import { Customer, dueAmount, Order } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
 import { useSession } from "../../lib/session";
 import { whatsappLink } from "../../lib/whatsapp";
 import { useToast } from "../Toast";
 import { Alert, btnSecondary, inputClass, Modal } from "../ui";
 
-type Template = "received" | "ready" | "due" | "thanks";
-
-// The shop's name rarely changes; read it once per page load.
-let shopNameCache: Promise<string> | null = null;
+type Template = MessageKind;
 
 /** The template that fits where the order is. */
-function suggested(order: Order, canSeeAmounts: boolean): Template {
+function suggested(order: Order): Template {
   if (order.status === "ready") return "ready";
-  if (order.status === "delivered") return canSeeAmounts && dueAmount(order) > 0 ? "due" : "thanks";
+  if (order.status === "delivered") return "delivered";
   return "received";
 }
 
@@ -52,48 +50,42 @@ export function WhatsAppDialog({
   const toast = useToast();
   const { token, shopId } = useSession();
   const canSeeAmounts = usePermissions().can("payments");
-  const [shopName, setShopName] = useState("");
-  const [template, setTemplate] = useState<Template>(() => suggested(order, canSeeAmounts));
+  const [shop, setShop] = useState<ShopMessagingInfo | null>(null);
+  const [link, setLink] = useState("");
+  const [template, setTemplate] = useState<Template>(() => suggested(order));
   const [text, setText] = useState("");
 
   useEffect(() => {
     if (!open) return;
-    shopNameCache ??= apiRequest<{ name: string }>(`/shops/${shopId}`, {}, token)
-      .then((shop) => shop.name)
-      .catch(() => {
-        shopNameCache = null;
-        return "";
-      });
-    void shopNameCache.then(setShopName);
-    setTemplate(suggested(order, canSeeAmounts));
+    void loadShopMessagingInfo(shopId, token).then(setShop);
+    setTemplate(suggested(order));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, order._id]);
 
   const due = dueAmount(order);
   const templates = useMemo<Template[]>(
-    () => ["received", "ready", ...(canSeeAmounts && due > 0 ? (["due"] as const) : []), "thanks"],
+    () => ["received", "ready", "delivered", ...(canSeeAmounts && due > 0 ? (["due"] as const) : [])],
     [canSeeAmounts, due],
   );
+
+  // The shop's own wording when it has one, otherwise the default for the app language.
+  const wording = shop?.messageTemplates?.[template] || t(`wa.msg.${template}` as TranslationKey);
+
+  // A tracking link is only fetched when the wording asks for one.
+  useEffect(() => {
+    if (!open || link || !canSeeAmounts || !wording.includes("{link}")) return;
+    apiRequest<{ token: string }>(`/shops/${shopId}/orders/${order._id}/track-link`, { method: "POST" }, token)
+      .then((r) => setLink(`${window.location.origin}/t/${r.token}`))
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, wording]);
 
   // Rebuild the message whenever the template (or the data it uses) changes.
   useEffect(() => {
     if (!open) return;
-    const items = orderItems(order)
-      .map((item) => (item.quantity > 1 ? `${item.clothType} ×${num(item.quantity)}` : item.clothType))
-      .join(", ");
-    const amount = money(due);
-    const vars = {
-      name: customer?.name ?? "",
-      shop: shopName,
-      no: formatOrderNo(order),
-      items,
-      amount,
-      dateLine: order.deliveryDate ? t("wa.dateLine", { date: date(order.deliveryDate) }) : "",
-      dueLine: canSeeAmounts && due > 0 ? t("wa.dueLine", { amount }) : "",
-    };
-    setText(t(`wa.msg.${template}` as TranslationKey, vars));
+    setText(fillTemplate(wording, orderMessageValues(order, customer?.name ?? "", shop, { money, date, num }, { canSeeAmounts, link })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, template, shopName, order, customer?.name]);
+  }, [open, wording, shop, link, order, customer?.name]);
 
   async function copy() {
     try {
@@ -118,6 +110,16 @@ export function WhatsAppDialog({
             <Copy className="h-4 w-4" />
             {t("wa.copy")}
           </button>
+          {phone ? (
+            <a
+              href={smsLink(phone, text)}
+              onClick={onClose}
+              className={btnSecondary}
+            >
+              <MessageSquareText className="h-4 w-4" />
+              {t("wa.sms")}
+            </a>
+          ) : null}
           {phone ? (
             <a
               href={whatsappLink(phone, text)}

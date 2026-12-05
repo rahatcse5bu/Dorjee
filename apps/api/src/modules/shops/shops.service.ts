@@ -4,6 +4,9 @@ import { Model } from "mongoose";
 import { PlatformSettingsService } from "../subscriptions/platform-settings.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { CreateShopDto } from "./dto/create-shop.dto";
+import { UpdateShopDto } from "./dto/update-shop.dto";
+
+const MESSAGE_KINDS = ["received", "ready", "delivered", "due"] as const;
 import { Shop, ShopDocument } from "./schemas/shop.schema";
 
 @Injectable()
@@ -46,7 +49,18 @@ export class ShopsService {
     return this.shopModel.findById(id).lean();
   }
 
-  update(id: string, payload: Partial<CreateShopDto>) {
-    return this.shopModel.findByIdAndUpdate(id, payload, { new: true }).lean();
+  update(id: string, payload: Partial<CreateShopDto> & Pick<UpdateShopDto, "messageTemplates">) {
+    const { messageTemplates, ...rest } = payload;
+    const update: Record<string, unknown> = { ...rest };
+    if (messageTemplates) {
+      // Keep only the kinds the shop has reworded; empty means "use the default".
+      const kept: Record<string, string> = {};
+      for (const key of MESSAGE_KINDS) {
+        const text = messageTemplates[key]?.trim();
+        if (text) kept[key] = text;
+      }
+      update.messageTemplates = kept;
+    }
+    return this.shopModel.findByIdAndUpdate(id, update, { new: true }).lean();
   }
 }

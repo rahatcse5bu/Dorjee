@@ -1,4 +1,28 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { Type } from "class-transformer";
+import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
+
+/** Customer message wording; an empty string goes back to the default text. */
+export class MessageTemplatesDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(1500)
+  received?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1500)
+  ready?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1500)
+  delivered?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1500)
+  due?: string;
+}
 
 /** Fields a shop can edit about itself. Billing and permission fields are not editable here. */
 export class UpdateShopDto {
@@ -30,4 +54,9 @@ export class UpdateShopDto {
   @IsOptional()
   @IsString()
   address?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MessageTemplatesDto)
+  messageTemplates?: MessageTemplatesDto;
 }

@@ -60,6 +60,11 @@ export class Shop {
   @Prop({ type: Boolean, default: false })
   backupEnabled!: boolean;
 
+  // The shop's own wording for customer messages, by kind: received, ready, delivered, due.
+  // A missing or empty entry uses the app's default text.
+  @Prop({ type: Object, default: {} })
+  messageTemplates!: Record<string, string>;
+
   @Prop({ type: Object, default: undefined })
   rolePermissions?: Record<string, Record<string, string>>;
 }
