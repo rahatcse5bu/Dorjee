@@ -22,6 +22,8 @@ import {
 import PaymentsTable, { AdminPayment, planLabel } from "../../../components/PaymentsTable";
 import RefundDialog from "../../../components/RefundDialog";
 import ShopBackupCard from "../../../components/ShopBackupCard";
+import ShopDataTabs from "../../../components/ShopDataTabs";
+import SubscriptionActions, { AdminChange } from "../../../components/SubscriptionActions";
 import ShopLimitsCard, { CustomerUsage } from "../../../components/ShopLimitsCard";
 import { apiRequest } from "../../../lib/api";
 import { getAdminToken, getAdminUser } from "../../../lib/auth";
@@ -45,7 +47,9 @@ interface Overview {
     amountBdt: number;
     trialEndsAt?: string | null;
     nextBillingDate?: string | null;
+    adminChanges?: AdminChange[];
   } | null;
+  adminNames?: Record<string, string>;
   access: { locked: boolean; status: string; graceEndsAt?: string | null };
   users: Array<{ _id: string; email: string; name?: string; phone?: string; role: string; active?: boolean; createdAt: string }>;
   payments: AdminPayment[];
@@ -272,7 +276,25 @@ export default function ShopDetailsPage() {
           ) : (
             <p className="px-5 py-8 text-center text-sm text-slate-400">This shop has no subscription record.</p>
           )}
+          <SubscriptionActions
+            shopId={shop._id}
+            status={access.status}
+            endsAt={(access.status === "trial" || access.status === "expired" ? subscription?.trialEndsAt : subscription?.nextBillingDate) ?? null}
+            changes={subscription?.adminChanges ?? []}
+            adminNames={data.adminNames ?? {}}
+            canEdit={role === "super_admin" || role === "admin_finance"}
+            onChanged={(message) => {
+              setNotice(message);
+              setTimeout(() => setNotice(""), 5000);
+              void load();
+            }}
+          />
         </Card>
+      </div>
+
+      {/* The shop's own records, read only */}
+      <div className="mb-6">
+        <ShopDataTabs shopId={shop._id} counts={{ orders: stats.orders, customers: stats.customers }} />
       </div>
 
       {/* Limits */}

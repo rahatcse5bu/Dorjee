@@ -1,10 +1,12 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { isValidObjectId, Model } from "mongoose";
 import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
 import { addDays, addMonths, Plan } from "./plans";
 import { PlatformSettingsService } from "./platform-settings.service";
-import { Subscription, SubscriptionDocument } from "./schemas/subscription.schema";
+import { AdminSubscriptionChange, Subscription, SubscriptionDocument } from "./schemas/subscription.schema";
+
+const MAX_YEARS_AHEAD = 10;
 
 @Injectable()
 export class SubscriptionsService {
@@ -124,6 +126,91 @@ export class SubscriptionsService {
       nextBillingDate: subscription?.nextBillingDate ?? null,
       graceEndsAt: inGrace ? graceEndsAt : null,
     };
+  }
+
+  // ------------------------------------------------------------ admin changes
+
+  /**
+   * The period an admin change works on: a trial stays a trial; anything else
+   * (active, past due, cancelled, no record) is treated as a paid period.
+   */
+  private async adminCurrent(shopId: string) {
+    const current = await this.subscriptionModel.findOne({ shopId }).lean();
+    const kind: "trial" | "active" = current?.status === "trial" ? "trial" : "active";
+    const endsAt = (kind === "trial" ? current?.trialEndsAt : current?.nextBillingDate) ?? null;
+    return { current, kind, endsAt };
+  }
+
+  private async adminWrite(
+    shopId: string,
+    set: Partial<Subscription>,
+    change: Omit<AdminSubscriptionChange, "at">,
+  ) {
+    await this.subscriptionModel.updateOne(
+      { shopId },
+      { $set: set, $push: { adminChanges: { $each: [{ ...change, at: new Date() }], $slice: -100 } } },
+      { upsert: true },
+    );
+    return this.getByShopId(shopId);
+  }
+
+  private static assertEnd(end: Date) {
+    if (end.getTime() <= Date.now()) throw new BadRequestException("The new end date must be in the future");
+    const limit = new Date();
+    limit.setFullYear(limit.getFullYear() + MAX_YEARS_AHEAD);
+    if (end > limit) throw new BadRequestException(`The end date can be at most ${MAX_YEARS_AHEAD} years ahead`);
+  }
+
+  /** Writes a new end date, keeping a trial a trial and turning anything else into an active period. */
+  private periodFields(kind: "trial" | "active", end: Date): Partial<Subscription> {
+    return kind === "trial"
+      ? { status: "trial", trialEndsAt: end, nextBillingDate: end }
+      : { status: "active", nextBillingDate: end, trialEndsAt: null };
+  }
+
+  /** Adds days or months to the current period, counted from today if it has already ended. */
+  async adminExtend(shopId: string, amount: number, unit: "days" | "months", by: string, note?: string) {
+    const { current, kind, endsAt } = await this.adminCurrent(shopId);
+    const now = new Date();
+    const from = endsAt && endsAt > now ? endsAt : now;
+    const end = unit === "months" ? addMonths(from, amount) : addDays(from, amount);
+    SubscriptionsService.assertEnd(end);
+    return this.adminWrite(shopId, this.periodFields(kind, end), {
+      action: "extend",
+      by,
+      note: note?.trim() || `+${amount} ${unit}`,
+      fromStatus: current?.status ?? "inactive",
+      toStatus: kind,
+      fromEndsAt: endsAt,
+      toEndsAt: end,
+    });
+  }
+
+  /** Sets the exact end of the current period (earlier or later). */
+  async adminSetEnd(shopId: string, endsAt: Date, by: string, note?: string) {
+    SubscriptionsService.assertEnd(endsAt);
+    const { current, kind, endsAt: before } = await this.adminCurrent(shopId);
+    return this.adminWrite(shopId, this.periodFields(kind, endsAt), {
+      action: "set_end",
+      by,
+      note: note?.trim() || undefined,
+      fromStatus: current?.status ?? "inactive",
+      toStatus: kind,
+      fromEndsAt: before,
+      toEndsAt: endsAt,
+    });
+  }
+
+  /** Ends access now: the shop is locked until it pays or an admin extends it. */
+  async adminRevoke(shopId: string, by: string, note?: string) {
+    const { current, endsAt } = await this.adminCurrent(shopId);
+    if (!current) throw new BadRequestException("This shop has no subscription to revoke");
+    const now = new Date();
+    return this.adminWrite(
+      shopId,
+      { status: "cancelled", nextBillingDate: now, trialEndsAt: null },
+      { action: "revoke", by, note: note?.trim() || undefined, fromStatus: current.status, toStatus: "cancelled", fromEndsAt: endsAt, toEndsAt: now },
+    );
   }
 
   /**

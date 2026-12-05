@@ -27,6 +27,35 @@ export class Subscription {
 
   @Prop({ type: Date, default: null })
   nextBillingDate?: Date | null;
+
+  // Changes a Dorjee admin made by hand (extend, new end date, revoke), newest last.
+  @Prop({
+    type: [
+      {
+        action: { type: String, required: true },
+        by: { type: String, required: true },
+        at: { type: Date, required: true },
+        note: { type: String },
+        fromStatus: { type: String },
+        toStatus: { type: String },
+        fromEndsAt: { type: Date, default: null },
+        toEndsAt: { type: Date, default: null },
+      },
+    ],
+    default: [],
+  })
+  adminChanges!: AdminSubscriptionChange[];
+}
+
+export interface AdminSubscriptionChange {
+  action: "extend" | "set_end" | "revoke";
+  by: string;
+  at: Date;
+  note?: string;
+  fromStatus?: string;
+  toStatus?: string;
+  fromEndsAt?: Date | null;
+  toEndsAt?: Date | null;
 }
 
 export const SubscriptionSchema = SchemaFactory.createForClass(Subscription);

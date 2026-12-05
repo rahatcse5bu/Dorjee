@@ -34,6 +34,10 @@ export class AdminService {
     return this.limits.usage(shopId);
   }
 
+  async shopExists(shopId: string) {
+    return !!(await this.shopModel.exists({ _id: shopId }));
+  }
+
   /** Turns backup download and restore on or off for one shop. */
   async updateShopBackup(shopId: string, enabled: boolean) {
     if (!isValidObjectId(shopId)) throw new NotFoundException("Shop not found");
@@ -42,7 +46,7 @@ export class AdminService {
     return { backupEnabled: enabled };
   }
 
-  /** Everything the admin app shows on a shop's page. Order contents and customer details stay private. */
+  /** The summary at the top of a shop's admin page; orders, customers and stock come from AdminShopDataService. */
   async shopOverview(shopId: string): Promise<Record<string, unknown>> {
     if (!isValidObjectId(shopId)) throw new NotFoundException("Shop not found");
     const shop = (await this.shopModel
@@ -83,9 +87,14 @@ export class AdminService {
       .filter((p) => p.status === "approved" || p.status === "refunded")
       .reduce((sum, p) => sum + (p.method === "bkash_online" ? p.amountBdt : (p.payableBdt ?? p.amountBdt)) - (p.refundedBdt ?? 0), 0);
 
+    // Who made each hand-made subscription change, by name.
+    const changers = [...new Set((subscription?.adminChanges ?? []).map((c) => c.by))].filter((id) => isValidObjectId(id));
+    const admins = changers.length ? await this.userModel.find({ _id: { $in: changers } }).select("name email").lean() : [];
+
     return {
       shop,
       subscription,
+      adminNames: Object.fromEntries(admins.map((a) => [String(a._id), a.name || a.email])),
       access,
       limits: await this.limits.usage(shopId),
       users,
