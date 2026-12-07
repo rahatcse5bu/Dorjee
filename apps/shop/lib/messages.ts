@@ -31,6 +31,7 @@ export interface ShopMessagingInfo {
   phone: string;
   ownerPhone?: string;
   messageTemplates?: MessageTemplates;
+  defaultDeliveryDays?: number;
 }
 
 // Read once per page load; Settings clears it after saving new wording.

@@ -101,15 +101,17 @@ export function SidebarNav({ onNavigate, showBell = true }: { onNavigate?: () =>
     <aside className="flex h-full flex-col overflow-y-auto p-4">
       {/* Brand */}
       <div className="flex items-center gap-2.5 px-1">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal font-bold text-white shadow-sm">
-          D
-        </div>
-        <div>
-          <div className="text-[15px] font-bold tracking-tight text-ink">
-            Dorjee <span className="text-teal">Shop</span>
+        <Link href="/" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5 rounded-xl hover:opacity-80">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal font-bold text-white shadow-sm">
+            D
           </div>
-          <div className="text-[11px] font-medium text-ink/45">{t("nav.tagline")}</div>
-        </div>
+          <div>
+            <div className="text-[15px] font-bold tracking-tight text-ink">
+              Dorjee <span className="text-teal">Shop</span>
+            </div>
+            <div className="text-[11px] font-medium text-ink/45">{t("nav.tagline")}</div>
+          </div>
+        </Link>
         {/* The mobile drawer omits it: the top bar already has a bell. */}
         {showBell && <NotificationBell className="ml-auto" />}
       </div>

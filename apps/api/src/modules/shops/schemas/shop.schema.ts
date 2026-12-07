@@ -65,6 +65,10 @@ export class Shop {
   @Prop({ type: Object, default: {} })
   messageTemplates!: Record<string, string>;
 
+  // How many days from today a new order's delivery date starts at.
+  @Prop({ type: Number, default: 7 })
+  defaultDeliveryDays!: number;
+
   @Prop({ type: Object, default: undefined })
   rolePermissions?: Record<string, Record<string, string>>;
 }

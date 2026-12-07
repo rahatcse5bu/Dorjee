@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
+import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
 
 /** Customer message wording; an empty string goes back to the default text. */
 export class MessageTemplatesDto {
@@ -54,6 +54,13 @@ export class UpdateShopDto {
   @IsOptional()
   @IsString()
   address?: string;
+
+  // 0 means the same day.
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  defaultDeliveryDays?: number;
 
   @IsOptional()
   @ValidateNested()

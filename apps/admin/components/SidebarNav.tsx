@@ -32,7 +32,7 @@ export default function SidebarNav() {
     <aside className="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 flex flex-col">
       {/* Logo */}
       <div className="px-5 py-5 border-b border-slate-800">
-        <div className="flex items-center gap-3">
+        <Link href="/dashboard" className="flex items-center gap-3 hover:opacity-90">
           <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center flex-shrink-0">
             <span className="text-white font-bold text-base leading-none">D</span>
           </div>
@@ -40,7 +40,7 @@ export default function SidebarNav() {
             <p className="text-white font-semibold text-sm leading-tight truncate">Dorjee Admin</p>
             <p className="text-slate-400 text-xs mt-0.5">Platform Operations</p>
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* Navigation */}

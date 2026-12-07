@@ -3,6 +3,7 @@
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { Check, PackagePlus, Search, UserPlus, X } from "lucide-react";
 import { apiRequest } from "../../lib/api";
+import { loadShopMessagingInfo } from "../../lib/messages";
 import { useI18n } from "../../lib/i18n";
 import {
   Catalog,
@@ -21,10 +22,11 @@ import { AssigneeSelect } from "./AssigneeSelect";
 import { PriorityToggle } from "./OrderBits";
 import { DraftItem, draftsToItems, draftsTotal, ItemsEditor, newDraftItem } from "./ItemsEditor";
 
-function defaultDeliveryDate() {
+function defaultDeliveryDate(days = 7) {
   const d = new Date();
-  d.setDate(d.getDate() + 7);
-  return d.toISOString().slice(0, 10);
+  d.setDate(d.getDate() + days);
+  // Local date, not UTC: toISOString gave yesterday's date before 6 am in Bangladesh.
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export function NewOrderModal({
@@ -83,6 +85,9 @@ export function NewOrderModal({
     setNotes("");
     setPriority("normal");
     setSaveToProfile(can("customers", "manage"));
+    void loadShopMessagingInfo(shopId, token).then((shop) => {
+      if (shop?.defaultDeliveryDays != null) setDeliveryDate(defaultDeliveryDate(shop.defaultDeliveryDays));
+    });
 
     void (async () => {
       try {

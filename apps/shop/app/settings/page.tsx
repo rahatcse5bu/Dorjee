@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Mail, MapPin, Phone, Save, Settings2, Store, User } from "lucide-react";
+import { CalendarClock, Mail, MapPin, Phone, Save, Settings2, Store, User } from "lucide-react";
 import { MessageTemplatesCard } from "../../components/MessageTemplatesCard";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, inputClass, PageHeader, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
+import { clearShopMessagingInfo } from "../../lib/messages";
 import { useI18n } from "../../lib/i18n";
 import { usePermissions } from "../../lib/permissions";
 import { errorMessage, useSession } from "../../lib/session";
@@ -17,9 +18,10 @@ interface ShopProfile {
   ownerPhone?: string;
   email?: string;
   address?: string;
+  defaultDeliveryDays: string;
 }
 
-const emptyShop: ShopProfile = { name: "", ownerName: "", phone: "", ownerPhone: "", email: "", address: "" };
+const emptyShop: ShopProfile = { name: "", ownerName: "", phone: "", ownerPhone: "", email: "", address: "", defaultDeliveryDays: "7" };
 
 export default function SettingsPage() {
   const { t } = useI18n();
@@ -34,7 +36,7 @@ export default function SettingsPage() {
   useEffect(() => {
     void (async () => {
       try {
-        const result = await apiRequest<ShopProfile>(`/shops/${shopId}`, {}, token);
+        const result = await apiRequest<Omit<ShopProfile, "defaultDeliveryDays"> & { defaultDeliveryDays?: number }>(`/shops/${shopId}`, {}, token);
         const profile = {
           name: result.name ?? "",
           ownerName: result.ownerName ?? "",
@@ -42,6 +44,7 @@ export default function SettingsPage() {
           ownerPhone: result.ownerPhone ?? "",
           email: result.email ?? "",
           address: result.address ?? "",
+          defaultDeliveryDays: String(result.defaultDeliveryDays ?? 7),
         };
         setShop(profile);
         setSaved(profile);
@@ -56,7 +59,9 @@ export default function SettingsPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      await apiRequest(`/shops/${shopId}`, { method: "PATCH", body: JSON.stringify(shop) }, token);
+      const body = { ...shop, defaultDeliveryDays: Number(shop.defaultDeliveryDays) || 0 };
+      await apiRequest(`/shops/${shopId}`, { method: "PATCH", body: JSON.stringify(body) }, token);
+      clearShopMessagingInfo();
       setSaved(shop);
       toast(t("settings.updated"));
     } catch (err) {
@@ -126,6 +131,25 @@ export default function SettingsPage() {
             value={shop.address ?? ""}
             onChange={(e) => setShop((p) => ({ ...p, address: e.target.value }))}
           />
+        </label>
+
+        <label className="block space-y-1.5 sm:max-w-xs">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-ink/60">
+            <CalendarClock className="h-3 w-3" />
+            {t("settings.deliveryDays")}
+          </span>
+          <input
+            className={inputClass}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={365}
+            step={1}
+            required
+            value={shop.defaultDeliveryDays}
+            onChange={(e) => setShop((p) => ({ ...p, defaultDeliveryDays: e.target.value }))}
+          />
+          <span className="block text-xs text-ink/50">{t("settings.deliveryDaysHint")}</span>
         </label>
 
         </fieldset>

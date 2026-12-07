@@ -49,7 +49,7 @@ export class ShopsService {
     return this.shopModel.findById(id).lean();
   }
 
-  update(id: string, payload: Partial<CreateShopDto> & Pick<UpdateShopDto, "messageTemplates">) {
+  update(id: string, payload: Partial<CreateShopDto> & Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays">) {
     const { messageTemplates, ...rest } = payload;
     const update: Record<string, unknown> = { ...rest };
     if (messageTemplates) {

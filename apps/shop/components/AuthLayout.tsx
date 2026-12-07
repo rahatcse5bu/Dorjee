@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ReactNode } from "react";
 import { Languages } from "lucide-react";
 import { useI18n } from "../lib/i18n";
@@ -32,9 +33,14 @@ export function AuthLayout({
       </button>
       <div className="w-full max-w-md space-y-7">
         <div className="text-center">
-          <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal to-[#0f4250] text-2xl font-bold text-white shadow-lg">
+          <Link
+            href="/"
+            aria-label="Dorjee Shop"
+            title="Dorjee Shop"
+            className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal to-[#0f4250] text-2xl font-bold text-white shadow-lg transition hover:opacity-90"
+          >
             D
-          </div>
+          </Link>
           <h1 className="text-3xl font-bold text-ink">{title}</h1>
           <p className="mt-2 text-sm shop-quiet">{subtitle}</p>
         </div>

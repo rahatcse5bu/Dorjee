@@ -424,6 +424,8 @@ const en = {
   "settings.updated": "Shop details updated",
   "settings.shopPhone": "Shop phone",
   "settings.ownerPhone": "Owner's phone",
+  "settings.deliveryDays": "Default delivery time (days)",
+  "settings.deliveryDaysHint": "New orders start with a delivery date this many days from today. You can still change it on each order.",
 
   // Catalog
   "clothTypes.title": "Cloth types",
@@ -1330,6 +1332,8 @@ const bn: Record<TranslationKey, string> = {
   "settings.updated": "দোকানের তথ্য আপডেট হয়েছে",
   "settings.shopPhone": "দোকান নাম্বার",
   "settings.ownerPhone": "মালিক নাম্বার",
+  "settings.deliveryDays": "ডেলিভারির সাধারণ সময় (দিন)",
+  "settings.deliveryDaysHint": "নতুন অর্ডারে আজ থেকে এত দিন পরের তারিখ ডেলিভারি তারিখ হিসেবে বসবে। প্রতিটি অর্ডারে চাইলে বদলাতে পারবেন।",
 
   "clothTypes.title": "পোশাকের ধরন",
   "clothTypes.sub": "আপনার দোকানে যে পোশাক বানানো হয়, আর প্রতিটির জন্য কোন মাপ নেওয়া হয়।",
