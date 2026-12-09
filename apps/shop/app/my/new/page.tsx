@@ -50,11 +50,30 @@ export default function CustomerNewOrderPage() {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    const shopId = new URLSearchParams(window.location.search).get("shop") ?? "";
-    portalRequest<PortalOrderForm>(`/shops/${encodeURIComponent(shopId)}/order-form`)
-      .then((result) => {
+    const params = new URLSearchParams(window.location.search);
+    const shopId = params.get("shop") ?? "";
+    const from = params.get("from");
+    Promise.all([
+      portalRequest<PortalOrderForm>(`/shops/${encodeURIComponent(shopId)}/order-form`),
+      // Reorder: a missing past order just falls back to an empty form.
+      from ? portalRequest<PortalOrder>(`/orders/${encodeURIComponent(from)}`).catch(() => null) : null,
+    ])
+      .then(([result, past]) => {
         setForm(result);
-        if (result.garments[0]) setLines([newLine(result.garments[0].clothType)]);
+        const available = new Set(result.garments.map((g) => g.clothType));
+        const copied = (past?.items ?? [])
+          .filter((item) => available.has(item.clothType))
+          .slice(0, 10)
+          .map((item) => ({
+            ...newLine(item.clothType),
+            quantity: item.quantity || 1,
+            fabricSource: (item.fabricSource ?? "") as Line["fabricSource"],
+            fabric: item.fabric ?? "",
+            color: item.color ?? "",
+            styleNotes: item.styleNotes ?? "",
+          }));
+        if (copied.length) setLines(copied);
+        else if (result.garments[0]) setLines([newLine(result.garments[0].clothType)]);
       })
       .catch((err) => setLoadError(errorMessage(err, t("common.somethingWrong"))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,6 +151,7 @@ export default function CustomerNewOrderPage() {
       ) : (
         <>
           <Alert kind="info">{t("my.measuredOnly")}</Alert>
+          {lines.length > 1 && <p className="text-sm text-ink/55">{t("my.reorderHint")}</p>}
 
           {lines.map((line, index) => {
             const garment = garments.get(line.clothType);

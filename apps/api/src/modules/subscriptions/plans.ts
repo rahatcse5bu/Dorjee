@@ -29,7 +29,7 @@ export const DEFAULT_PAYMENT_SETTINGS = {
  * 0 means no limit. Trial shops get the smaller trial limits.
  */
 export const DEFAULT_CUSTOMER_LIMITS = {
-  customerLimit: 1000,
+  customerLimit: 10000,
   appCustomerLimit: 300,
   trialCustomerLimit: 50,
   trialAppCustomerLimit: 10,

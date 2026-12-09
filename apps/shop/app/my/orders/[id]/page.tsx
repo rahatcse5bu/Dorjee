@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, Check, ChevronDown, MessageSquare, Phone, Ruler, Wallet, XCircle } from "lucide-react";
+import { ArrowLeft, CalendarDays, RotateCcw, Check, ChevronDown, MessageSquare, Phone, Ruler, Wallet, XCircle } from "lucide-react";
 import { measurementValue, PortalStatus } from "../../../../components/customer/PortalBits";
 import { useToast } from "../../../../components/Toast";
-import { Alert, btnDanger, btnSecondary, cardClass, EmptyState, Skeleton } from "../../../../components/ui";
+import { Alert, btnDanger, btnPrimary, btnSecondary, cardClass, EmptyState, Skeleton } from "../../../../components/ui";
 import { useI18n } from "../../../../lib/i18n";
 import { PortalOrder, portalOrderNo, portalRequest } from "../../../../lib/customer-portal";
 import { errorMessage } from "../../../../lib/session";
@@ -94,10 +94,16 @@ export default function CustomerOrderPage() {
           </p>
         </div>
         {order.shop && (
-          <a href={`tel:${order.shop.phone}`} className={btnSecondary}>
-            <Phone className="h-4 w-4" />
-            {t("my.callShop")}
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/my/new?shop=${order.shop._id}&from=${order._id}`} className={btnPrimary}>
+              <RotateCcw className="h-4 w-4" />
+              {t("my.reorder")}
+            </Link>
+            <a href={`tel:${order.shop.phone}`} className={btnSecondary}>
+              <Phone className="h-4 w-4" />
+              {t("my.callShop")}
+            </a>
+          </div>
         )}
       </div>
 
