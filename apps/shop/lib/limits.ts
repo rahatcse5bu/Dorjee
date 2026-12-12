@@ -7,6 +7,7 @@ export interface LimitUsage {
 
 export interface CustomerUsage {
   trial: boolean;
+  planCode?: string | null;
   customers: LimitUsage;
   appCustomers: LimitUsage;
 }

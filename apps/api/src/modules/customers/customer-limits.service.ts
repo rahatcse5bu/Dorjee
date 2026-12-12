@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { isValidObjectId, Model } from "mongoose";
 import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
+import { normalizePlanCode } from "../subscriptions/plans";
 import { PlatformSettingsService } from "../subscriptions/platform-settings.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { Customer, CustomerDocument } from "./schemas/customer.schema";
@@ -16,6 +17,8 @@ export interface LimitUsage {
 
 export interface CustomerUsage {
   trial: boolean;
+  /** The active package code (e.g. MONTHLY, YEARLY) when not on trial; null during trial. */
+  planCode: string | null;
   customers: LimitUsage;
   appCustomers: LimitUsage;
 }
@@ -24,8 +27,8 @@ const isFull = (u: LimitUsage, adding = 1) => u.limit > 0 && u.used + adding > u
 
 /**
  * Per-shop caps on customer records and on customers connected to the customer
- * app. The platform settings set them (smaller during the trial); an admin can
- * override either for one shop.
+ * app. Platform limits are gated by trial vs. subscription package; an admin
+ * can override either for one shop.
  */
 @Injectable()
 export class CustomerLimitsService {
@@ -44,17 +47,22 @@ export class CustomerLimitsService {
       this.customerModel.countDocuments({ shopId }),
       this.customerModel.countDocuments({ shopId, accountId: { $nin: [null, ""] } }),
     ]);
-    const trial = access.status === "trial";
+    const trial = access.status === "trial" || access.status === "expired" || access.status === "inactive";
+    const planCode = trial ? null : normalizePlanCode(access.planCode);
+    const plan = planCode ? (settings.plans.find((p) => p.code === planCode) ?? settings.plans[0]) : null;
+    const paidCustomers = plan?.customerLimit ?? settings.customerLimit;
+    const paidAppCustomers = plan?.appCustomerLimit ?? settings.appCustomerLimit;
     const pick = (override: number | null | undefined, paid: number, trialValue: number): Omit<LimitUsage, "used"> =>
       override !== null && override !== undefined
         ? { limit: override, source: "shop" }
         : { limit: trial ? trialValue : paid, source: "platform" };
     return {
       trial,
-      customers: { used: customers, ...pick(shop?.customerLimitOverride, settings.customerLimit, settings.trialCustomerLimit) },
+      planCode,
+      customers: { used: customers, ...pick(shop?.customerLimitOverride, paidCustomers, settings.trialCustomerLimit) },
       appCustomers: {
         used: appCustomers,
-        ...pick(shop?.appCustomerLimitOverride, settings.appCustomerLimit, settings.trialAppCustomerLimit),
+        ...pick(shop?.appCustomerLimitOverride, paidAppCustomers, settings.trialAppCustomerLimit),
       },
     };
   }
@@ -68,6 +76,11 @@ export class CustomerLimitsService {
     const customers = options.replacingAll ? { ...usage.customers, used: 0 } : usage.customers;
     if (!isFull(customers, count)) return;
     const room = Math.max(customers.limit - customers.used, 0);
+    const scope = trial ? " for the free trial" : customers.source === "platform" ? " for your current plan" : "";
+    const action =
+      !trial && customers.source === "platform"
+        ? "Upgrade your plan or contact Dorjee support to raise it."
+        : "Contact Dorjee support to raise it.";
     throw new HttpException(
       {
         statusCode: HttpStatus.FORBIDDEN,
@@ -76,8 +89,8 @@ export class CustomerLimitsService {
         used: customers.used,
         message:
           count === 1
-            ? `Your shop has reached its limit of ${customers.limit} customers${trial ? " for the free trial" : ""}. Contact Dorjee support to raise it.`
-            : `This would bring your shop to ${customers.used + count} customers, over its limit of ${customers.limit}${trial ? " for the free trial" : ""} (room for ${room} more). Contact Dorjee support to raise it.`,
+            ? `Your shop has reached its limit of ${customers.limit} customers${scope}. ${action}`
+            : `This would bring your shop to ${customers.used + count} customers, over its limit of ${customers.limit}${scope} (room for ${room} more). ${action}`,
       },
       HttpStatus.FORBIDDEN,
     );
@@ -91,6 +104,11 @@ export class CustomerLimitsService {
     if (customer.accountId) return;
     const { appCustomers, trial } = await this.usage(shopId);
     if (!isFull(appCustomers)) return;
+    const scope = trial ? " for the free trial" : appCustomers.source === "platform" ? " for your current plan" : "";
+    const action =
+      !trial && appCustomers.source === "platform"
+        ? "Disconnect someone, upgrade your plan, or contact Dorjee support to raise it."
+        : "Disconnect someone or contact Dorjee support to raise it.";
     throw new HttpException(
       {
         statusCode: HttpStatus.FORBIDDEN,
@@ -100,7 +118,7 @@ export class CustomerLimitsService {
         message:
           audience === "customer"
             ? "This shop can't connect more customers to the app right now. Please let the shop know."
-            : `${appCustomers.limit} customers already use the customer app, your shop's limit${trial ? " for the free trial" : ""}. Disconnect someone or contact Dorjee support to raise it.`,
+            : `${appCustomers.limit} customers already use the customer app, your shop's limit${scope}. ${action}`,
       },
       HttpStatus.FORBIDDEN,
     );

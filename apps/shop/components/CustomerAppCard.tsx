@@ -134,7 +134,12 @@ export function CustomerAppCard({
         </div>
       )}
       {appFull && !invite && (
-        <p className="mt-3 rounded-xl border border-coral/20 bg-coral/[0.06] px-3 py-2 text-sm text-coral">{t("limits.appFull", { limit: app!.limit })}</p>
+        <p className="mt-3 rounded-xl border border-coral/20 bg-coral/[0.06] px-3 py-2 text-sm text-coral">
+          {t("limits.appFull", { limit: app!.limit })}
+          {!usage?.trial && usage?.appCustomers.source === "platform" && usage?.planCode !== "YEARLY"
+            ? ` ${t("limits.upgradeAppMore")}`
+            : ""}
+        </p>
       )}
 
       {invite && !linked && (

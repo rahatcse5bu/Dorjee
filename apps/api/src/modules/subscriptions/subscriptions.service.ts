@@ -122,6 +122,7 @@ export class SubscriptionsService {
     return {
       locked: status !== "trial" && status !== "active" && !inGrace,
       status,
+      planCode: subscription?.planCode ?? null,
       trialEndsAt: subscription?.trialEndsAt ?? null,
       nextBillingDate: subscription?.nextBillingDate ?? null,
       graceEndsAt: inGrace ? graceEndsAt : null,

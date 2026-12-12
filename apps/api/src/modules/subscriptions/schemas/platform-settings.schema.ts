@@ -15,6 +15,13 @@ export class PlanSetting {
   // Hidden plans can't be bought; shops already on one keep it.
   @Prop({ default: true })
   active!: boolean;
+
+  // Customer caps for shops on this plan; 0 means no limit.
+  @Prop()
+  customerLimit?: number;
+
+  @Prop()
+  appCustomerLimit?: number;
 }
 
 export type PlatformSettingsDocument = HydratedDocument<PlatformSettings>;

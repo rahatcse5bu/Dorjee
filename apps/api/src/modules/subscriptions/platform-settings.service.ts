@@ -14,8 +14,12 @@ import {
 } from "./plans";
 import { PlatformSettings, PlatformSettingsDocument } from "./schemas/platform-settings.schema";
 
+export interface EffectivePlan extends Required<Plan> {
+  active: boolean;
+}
+
 export interface EffectiveSettings extends CustomerLimitSettings {
-  plans: Array<Plan & { active: boolean }>;
+  plans: EffectivePlan[];
   trialDays: number;
   graceDays: number;
   bkashNumber: string;
@@ -31,32 +35,28 @@ export interface EffectiveSettings extends CustomerLimitSettings {
   updatedBy?: string;
 }
 
-// Settings change rarely; a short cache keeps them off every request without going stale for long.
-const CACHE_MS = 30_000;
-
 @Injectable()
 export class PlatformSettingsService {
-  private cache: { value: EffectiveSettings; at: number } | null = null;
-
   constructor(
     @InjectModel(PlatformSettings.name) private readonly model: Model<PlatformSettingsDocument>,
   ) {}
 
   /** Saved settings merged over the defaults, so a missing field or plan never breaks billing. */
   async get(): Promise<EffectiveSettings> {
-    if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
     const saved = await this.model.findOne({ key: "platform" }).lean();
-    const plans = DEFAULT_PLANS.map((plan) => {
+    const plans: EffectivePlan[] = DEFAULT_PLANS.map((plan) => {
       const override = saved?.plans?.find((p) => p.code === plan.code);
       return {
         code: plan.code as string,
         months: plan.months as number,
         priceBdt: override?.priceBdt ?? plan.priceBdt,
         active: override?.active ?? true,
+        customerLimit: override?.customerLimit ?? plan.customerLimit,
+        appCustomerLimit: override?.appCustomerLimit ?? plan.appCustomerLimit,
       };
     });
     const bkashOnlineEnabled = saved?.bkashOnlineEnabled ?? true;
-    const value: EffectiveSettings = {
+    return {
       plans,
       trialDays: saved?.trialDays ?? DEFAULT_PAYMENT_SETTINGS.trialDays,
       graceDays: saved?.graceDays ?? DEFAULT_PAYMENT_SETTINGS.graceDays,
@@ -74,15 +74,20 @@ export class PlatformSettingsService {
       updatedAt: (saved as { updatedAt?: Date } | null)?.updatedAt,
       updatedBy: saved?.updatedBy,
     };
-    this.cache = { value, at: Date.now() };
-    return value;
   }
 
   async update(dto: UpdatePlatformSettingsDto, updatedBy: string) {
     const current = await this.get();
     const plans = current.plans.map((plan) => {
       const change = dto.plans?.find((p) => p.code === plan.code);
-      return { code: plan.code, months: plan.months, priceBdt: change?.priceBdt ?? plan.priceBdt, active: change?.active ?? plan.active };
+      return {
+        code: plan.code,
+        months: plan.months,
+        priceBdt: change?.priceBdt ?? plan.priceBdt,
+        active: change?.active ?? plan.active,
+        customerLimit: change?.customerLimit ?? plan.customerLimit,
+        appCustomerLimit: change?.appCustomerLimit ?? plan.appCustomerLimit,
+      };
     });
     if (!plans.some((p) => p.active)) throw new BadRequestException("At least one plan must stay available");
 
@@ -112,7 +117,6 @@ export class PlatformSettingsService {
       },
       { upsert: true, new: true },
     );
-    this.cache = null;
     return this.get();
   }
 

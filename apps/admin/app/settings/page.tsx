@@ -10,6 +10,8 @@ interface PlanSetting {
   months: number;
   priceBdt: number;
   active: boolean;
+  customerLimit: number;
+  appCustomerLimit: number;
 }
 
 interface PlatformSettings {
@@ -22,18 +24,14 @@ interface PlatformSettings {
   manualPaymentEnabled: boolean;
   bkashOnlineEnabled: boolean;
   bkashCredentials: boolean;
-  customerLimit: number;
-  appCustomerLimit: number;
   trialCustomerLimit: number;
   trialAppCustomerLimit: number;
   updatedAt?: string;
 }
 
-type LimitKey = "customerLimit" | "appCustomerLimit" | "trialCustomerLimit" | "trialAppCustomerLimit";
+type TrialLimitKey = "trialCustomerLimit" | "trialAppCustomerLimit";
 
-const LIMIT_ROWS: Array<{ key: LimitKey; label: string; hint: string }> = [
-  { key: "customerLimit", label: "Customers per shop", hint: "Customer records a paid shop can keep." },
-  { key: "appCustomerLimit", label: "Customer-app users per shop", hint: "Customers a paid shop can connect to the customer app." },
+const TRIAL_LIMIT_ROWS: Array<{ key: TrialLimitKey; label: string; hint: string }> = [
   { key: "trialCustomerLimit", label: "Customers during trial", hint: "For shops still on the free trial." },
   { key: "trialAppCustomerLimit", label: "Customer-app users during trial", hint: "For shops still on the free trial." },
 ];
@@ -128,7 +126,13 @@ export default function SettingsPage() {
         {
           method: "PUT",
           body: JSON.stringify({
-            plans: settings.plans.map(({ code, priceBdt, active }) => ({ code, priceBdt: Math.round(priceBdt), active })),
+            plans: settings.plans.map(({ code, priceBdt, active, customerLimit, appCustomerLimit }) => ({
+              code,
+              priceBdt: Math.round(priceBdt),
+              active,
+              customerLimit: Math.max(0, Math.round(customerLimit)),
+              appCustomerLimit: Math.max(0, Math.round(appCustomerLimit)),
+            })),
             trialDays: settings.trialDays,
             graceDays: settings.graceDays,
             bkashNumber: settings.bkashNumber.trim(),
@@ -136,8 +140,6 @@ export default function SettingsPage() {
             cashoutPerThousand: settings.cashoutPerThousand,
             manualPaymentEnabled: settings.manualPaymentEnabled,
             bkashOnlineEnabled: settings.bkashOnlineEnabled,
-            customerLimit: settings.customerLimit,
-            appCustomerLimit: settings.appCustomerLimit,
             trialCustomerLimit: settings.trialCustomerLimit,
             trialAppCustomerLimit: settings.trialAppCustomerLimit,
           }),
@@ -145,7 +147,7 @@ export default function SettingsPage() {
         getAdminToken() ?? undefined,
       );
       setSettings(saved);
-      setMessage("Settings saved. Shops see the new values within a minute.");
+      setMessage("Settings saved. Changes apply to shops immediately.");
       setTimeout(() => setMessage(""), 4000);
     } catch (err) {
       setError((err as Error).message || "Could not save settings");
@@ -231,9 +233,9 @@ export default function SettingsPage() {
           <Section
             icon={Users}
             title="Customer limits"
-            description="Caps for every shop; 0 means no limit. Raise them for one shop from that shop's page. Shops already over a lower limit keep their customers but can't add more."
+            description="Caps per package and during trial; 0 means no limit. Raise them for one shop from that shop's page. Shops already over a lower limit keep their customers but can't add more."
           >
-            {LIMIT_ROWS.map(({ key, label, hint }) => (
+            {TRIAL_LIMIT_ROWS.map(({ key, label, hint }) => (
               <Row key={key} label={label} hint={hint}>
                 <input
                   type="number"
@@ -243,13 +245,64 @@ export default function SettingsPage() {
                   required
                   value={settings[key]}
                   disabled={locked}
-                  onChange={(e) => set(key, Math.max(0, Math.round(Number(e.target.value))))}
+                  onChange={(e) => set(key, Math.max(0, Math.round(Number(e.target.value) || 0)))}
                   className={`${inputClass} w-28`}
                   aria-label={label}
                 />
                 <span className="text-xs text-slate-400 w-14">{settings[key] === 0 ? "no limit" : "max"}</span>
               </Row>
             ))}
+            <div className="bg-slate-50/70 px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Paid packages (customers &amp; app users)
+            </div>
+            {settings.plans.map((plan) => {
+              const name = PLAN_NAMES[plan.code] ?? plan.code;
+              return (
+                <Row
+                  key={plan.code}
+                  label={name}
+                  hint={`৳${plan.priceBdt.toLocaleString()}${plan.active ? "" : " · hidden from new purchases"}`}
+                >
+                  <label className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span>Customers</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000000}
+                      step={1}
+                      required
+                      value={plan.customerLimit}
+                      disabled={locked}
+                      onChange={(e) => setPlan(plan.code, { customerLimit: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+                      className={`${inputClass} w-24`}
+                      aria-label={`${name} customer limit`}
+                    />
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span>App users</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000000}
+                      step={1}
+                      required
+                      value={plan.appCustomerLimit}
+                      disabled={locked}
+                      onChange={(e) => setPlan(plan.code, { appCustomerLimit: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+                      className={`${inputClass} w-24`}
+                      aria-label={`${name} customer-app user limit`}
+                    />
+                  </label>
+                  <span className="text-xs text-slate-400 w-16 text-right">
+                    {plan.customerLimit === 0 && plan.appCustomerLimit === 0
+                      ? "no limit"
+                      : plan.customerLimit === 0 || plan.appCustomerLimit === 0
+                        ? "0 = none"
+                        : "max"}
+                  </span>
+                </Row>
+              );
+            })}
           </Section>
 
           <Section icon={CreditCard} title="Payment methods" description="At least one must stay on.">

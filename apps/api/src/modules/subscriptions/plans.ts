@@ -1,9 +1,9 @@
-/** The plans a shop can pay for. Codes and lengths are fixed; prices and availability come from platform settings. */
+/** The plans a shop can pay for. Codes and lengths are fixed; prices, availability, and customer limits come from platform settings. */
 export const DEFAULT_PLANS = [
-  { code: "MONTHLY", months: 1, priceBdt: 500 },
-  { code: "QUARTERLY", months: 3, priceBdt: 1450 },
-  { code: "HALF_YEARLY", months: 6, priceBdt: 2800 },
-  { code: "YEARLY", months: 12, priceBdt: 5100 },
+  { code: "MONTHLY", months: 1, priceBdt: 500, customerLimit: 1000, appCustomerLimit: 100 },
+  { code: "QUARTERLY", months: 3, priceBdt: 1450, customerLimit: 3000, appCustomerLimit: 300 },
+  { code: "HALF_YEARLY", months: 6, priceBdt: 2800, customerLimit: 6000, appCustomerLimit: 600 },
+  { code: "YEARLY", months: 12, priceBdt: 5100, customerLimit: 10000, appCustomerLimit: 1000 },
 ] as const;
 
 export type PlanCode = (typeof DEFAULT_PLANS)[number]["code"];
@@ -13,6 +13,8 @@ export interface Plan {
   code: string;
   months: number;
   priceBdt: number;
+  customerLimit?: number;
+  appCustomerLimit?: number;
 }
 
 /** Defaults used until an admin saves settings. */

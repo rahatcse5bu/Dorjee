@@ -25,6 +25,20 @@ export class PlanSettingDto {
 
   @IsBoolean()
   active!: boolean;
+
+  // 0 means no limit.
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  customerLimit?: number;
+
+  // 0 means no limit.
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  appCustomerLimit?: number;
 }
 
 export class UpdatePlatformSettingsDto {

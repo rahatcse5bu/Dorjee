@@ -86,6 +86,17 @@ export default function CustomersPage() {
   // The customer list holds every customer, so its length is the live count.
   const limit = usage?.customers.limit ?? 0;
   const atLimit = !loading && isFull({ used: customers.length, limit });
+  const canUpgrade = !!usage && (usage.trial || (usage.customers.source === "platform" && usage.planCode !== "YEARLY"));
+  const planNote = (() => {
+    if (!usage) return undefined;
+    if (usage.trial) return t("limits.trial");
+    if (usage.customers.source !== "platform") return undefined;
+    if (usage.planCode === "MONTHLY") return t("sub.oneMonth");
+    if (usage.planCode === "QUARTERLY") return t("sub.months", { n: num(3) });
+    if (usage.planCode === "HALF_YEARLY") return t("sub.months", { n: num(6) });
+    if (usage.planCode === "YEARLY") return t("sub.oneYear");
+    return undefined;
+  })();
 
   function openCreate() {
     setEditing(null);
@@ -105,7 +116,7 @@ export default function CustomersPage() {
                   used={customers.length}
                   limit={limit}
                   label={t("limits.customers", { used: customers.length, limit })}
-                  note={usage?.trial ? t("limits.trial") : undefined}
+                  note={planNote}
                 />
               )}
               <button type="button" className={btnPrimary} onClick={openCreate} disabled={atLimit}>
@@ -119,7 +130,13 @@ export default function CustomersPage() {
 
       {canManage && atLimit && (
         <Alert>
-          {t("limits.full", { limit })} {usage?.trial && t("limits.trialMore")}
+          {t("limits.full", { limit })}{" "}
+          {usage?.trial ? t("limits.trialMore") : canUpgrade ? t("limits.upgradeMore") : null}
+          {canUpgrade && (
+            <Link href="/subscription" className="ml-1.5 font-semibold underline">
+              {t("limits.viewPlans")}
+            </Link>
+          )}
         </Alert>
       )}
 

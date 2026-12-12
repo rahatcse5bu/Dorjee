@@ -14,9 +14,17 @@ export interface LimitUsage {
 
 export interface CustomerUsage {
   trial: boolean;
+  planCode?: string | null;
   customers: LimitUsage;
   appCustomers: LimitUsage;
 }
+
+const PLAN_LABELS: Record<string, string> = {
+  MONTHLY: "1 month",
+  QUARTERLY: "3 months",
+  HALF_YEARLY: "6 months",
+  YEARLY: "1 year",
+};
 
 type Key = "customers" | "appCustomers";
 const ROWS: Array<{ key: Key; field: "customerLimit" | "appCustomerLimit"; label: string }> = [
@@ -90,7 +98,15 @@ export default function ShopLimitsCard({
           <Gauge className="w-4 h-4 text-slate-400" />
           Customer limits
         </p>
-        {usage.trial && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700">Trial limits</span>}
+        {usage.trial ? (
+          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700">Trial limits</span>
+        ) : (
+          usage.planCode && (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              {PLAN_LABELS[usage.planCode] ?? usage.planCode} plan
+            </span>
+          )
+        )}
       </div>
       <div className="grid gap-5 px-5 py-4 sm:grid-cols-2">
         {ROWS.map(({ key, label }) => {
@@ -104,7 +120,13 @@ export default function ShopLimitsCard({
                 </p>
               </div>
               <Meter used={u.used} limit={u.limit} />
-              <p className="mt-1.5 text-xs text-slate-400">{u.source === "shop" ? "Custom limit for this shop" : "Platform setting"}</p>
+              <p className="mt-1.5 text-xs text-slate-400">
+                {u.source === "shop"
+                  ? "Custom limit for this shop"
+                  : usage.trial
+                    ? "Trial platform limit"
+                    : `${PLAN_LABELS[usage.planCode ?? ""] ?? "Platform"} plan limit`}
+              </p>
               {canEdit && (
                 <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
                   This shop:

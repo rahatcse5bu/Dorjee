@@ -36,14 +36,16 @@ interface Plan {
   code: string;
   months: number;
   priceBdt: number;
+  customerLimit?: number;
+  appCustomerLimit?: number;
 }
 
 // Matches the API's plan list (subscriptions/plans.ts); the page shows these until it loads.
 const DEFAULT_PLANS: Plan[] = [
-  { code: "MONTHLY", months: 1, priceBdt: 500 },
-  { code: "QUARTERLY", months: 3, priceBdt: 1450 },
-  { code: "HALF_YEARLY", months: 6, priceBdt: 2800 },
-  { code: "YEARLY", months: 12, priceBdt: 5100 },
+  { code: "MONTHLY", months: 1, priceBdt: 500, customerLimit: 1000, appCustomerLimit: 100 },
+  { code: "QUARTERLY", months: 3, priceBdt: 1450, customerLimit: 3000, appCustomerLimit: 300 },
+  { code: "HALF_YEARLY", months: 6, priceBdt: 2800, customerLimit: 6000, appCustomerLimit: 600 },
+  { code: "YEARLY", months: 12, priceBdt: 5100, customerLimit: 10000, appCustomerLimit: 1000 },
 ];
 
 const STEPS: Array<{ title: TranslationKey; body: TranslationKey }> = [
@@ -307,6 +309,13 @@ export default function HomePage() {
                   <p className="mt-1 text-xs text-ink/55 sm:text-sm">
                     {plan.months === 1 ? t("home.perMonth") : t("sub.monthlyEq", { amount: money(Math.round(plan.priceBdt / plan.months)) })}
                   </p>
+                  {plan.customerLimit !== undefined && (
+                    <p className="mt-2 text-xs font-medium text-ink/70 sm:text-sm">
+                      {plan.customerLimit === 0
+                        ? t("sub.customerUnlimited")
+                        : t("sub.customerLimit", { n: num(plan.customerLimit) })}
+                    </p>
+                  )}
                   <div className="mt-3 flex min-h-[26px] justify-center">
                     {saving > 0 && (
                       <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 sm:px-2.5 sm:text-xs">

@@ -15,6 +15,8 @@ interface Plan {
   priceBdt: number;
   chargeBdt?: number;
   payableBdt?: number;
+  customerLimit?: number;
+  appCustomerLimit?: number;
 }
 
 /** A plan's price with the applied coupon, from the API. */
@@ -492,6 +494,21 @@ export default function SubscriptionPage() {
                   <span className="block text-xs text-ink/55">
                     {t("sub.monthlyEq", { amount: money(Math.round(priceOf(plan) / plan.months)) })}
                   </span>
+                  {plan.customerLimit !== undefined && (
+                    <span className="mt-2 block text-xs font-medium text-ink/70">
+                      {plan.customerLimit === 0
+                        ? t("sub.customerUnlimited")
+                        : t("sub.customerLimit", { n: num(plan.customerLimit) })}
+                      {plan.appCustomerLimit !== undefined && (
+                        <>
+                          {" · "}
+                          {plan.appCustomerLimit === 0
+                            ? t("sub.appUserUnlimited")
+                            : t("sub.appUserLimit", { n: num(plan.appCustomerLimit) })}
+                        </>
+                      )}
+                    </span>
+                  )}
                   {saving > 0 && (
                     <span className="mt-2 self-start rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                       {t("sub.save", { amount: money(saving) })}
