@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ClipboardList, MapPin, Pencil, Phone, Plus, Ruler, Save, Trash2, Users } from "lucide-react";
+import { ArrowLeft, ClipboardList, MapPin, Pencil, Phone, Plus, RotateCcw, Ruler, Save, Trash2, Users } from "lucide-react";
 import { CustomerAppCard } from "../../../components/CustomerAppCard";
 import { DeleteCustomerDialog } from "../../../components/DeleteCustomerDialog";
 import { CustomerFormModal } from "../../../components/CustomerFormModal";
@@ -68,6 +68,7 @@ export default function CustomerProfilePage() {
   const [savingMeasurements, setSavingMeasurements] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [reorderOrder, setReorderOrder] = useState<Order | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
@@ -223,8 +224,28 @@ export default function CustomerProfilePage() {
                 {t("common.delete")}
               </button>
             )}
+            {canCreateOrders && orders.length > 0 && (
+              <button
+                type="button"
+                className={btnSecondary}
+                onClick={() => {
+                  setReorderOrder(orders[0]);
+                  setNewOrderOpen(true);
+                }}
+              >
+                <RotateCcw className="h-4 w-4" />
+                {t("reorder.button")}
+              </button>
+            )}
             {canCreateOrders && (
-              <button type="button" className={btnPrimary} onClick={() => setNewOrderOpen(true)}>
+              <button
+                type="button"
+                className={btnPrimary}
+                onClick={() => {
+                  setReorderOrder(null);
+                  setNewOrderOpen(true);
+                }}
+              >
                 <Plus className="h-4 w-4" />
                 {t("orders.new")}
               </button>
@@ -261,7 +282,14 @@ export default function CustomerProfilePage() {
               title={t("customer.noOrders")}
               action={
                 canCreateOrders ? (
-                  <button type="button" className={btnPrimary} onClick={() => setNewOrderOpen(true)}>
+                  <button
+                    type="button"
+                    className={btnPrimary}
+                    onClick={() => {
+                      setReorderOrder(null);
+                      setNewOrderOpen(true);
+                    }}
+                  >
                     <Plus className="h-4 w-4" />
                     {t("customer.newOrder", { name: customer.name })}
                   </button>
@@ -273,8 +301,8 @@ export default function CustomerProfilePage() {
               {orders.map((order) => {
                 const due = dueAmount(order);
                 return (
-                  <li key={order._id}>
-                    <Link href={`/orders/${order._id}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-teal/[0.03]">
+                  <li key={order._id} className="flex items-center gap-2 transition-colors hover:bg-teal/[0.03]">
+                    <Link href={`/orders/${order._id}`} className="flex min-w-0 flex-1 items-center gap-4 px-5 py-3.5">
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2">
                           <span className="font-mono text-sm font-semibold text-ink">{formatOrderNo(order)}</span>
@@ -290,6 +318,21 @@ export default function CustomerProfilePage() {
                       )}
                       <StatusBadge status={order.status} />
                     </Link>
+                    {canCreateOrders && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReorderOrder(order);
+                          setNewOrderOpen(true);
+                        }}
+                        title={`${t("reorder.button")}: ${formatOrderNo(order)}`}
+                        aria-label={`${t("reorder.button")}: ${formatOrderNo(order)}`}
+                        className="mr-3 inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-teal transition hover:border-teal/40 hover:bg-teal/5"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{t("reorder.button")}</span>
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -405,9 +448,15 @@ export default function CustomerProfilePage() {
       <NewOrderModal
         open={newOrderOpen}
         presetCustomer={customer}
-        onClose={() => setNewOrderOpen(false)}
+        reorderFrom={reorderOrder}
+        customerOrders={orders}
+        onClose={() => {
+          setNewOrderOpen(false);
+          setReorderOrder(null);
+        }}
         onCreated={(order) => {
           setNewOrderOpen(false);
+          setReorderOrder(null);
           toast(t("orderForm.created", { no: formatOrderNo(order) }));
           router.push(`/orders/${order._id}`);
         }}

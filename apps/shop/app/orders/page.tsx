@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarClock, ChevronRight, ClipboardList, Plus, Search } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronRight, ClipboardList, Plus, RotateCcw, Search } from "lucide-react";
 import { NEW_ORDER_EVENT } from "../../components/BottomNav";
 import { NewOrderModal } from "../../components/orders/NewOrderModal";
 import { AssigneeSelect } from "../../components/orders/AssigneeSelect";
@@ -54,6 +54,7 @@ export default function OrdersPage() {
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [onlyMine, setOnlyMine] = useState(user?.role === "tailor");
   const [showNew, setShowNew] = useState(false);
+  const [reorderTarget, setReorderTarget] = useState<{ customer: Customer; order: Order } | null>(null);
 
   async function load() {
     try {
@@ -329,6 +330,17 @@ export default function OrdersPage() {
                         </td>
                         <td className="px-2 py-3" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-1">
+                            {canCreate && customer && (
+                              <button
+                                type="button"
+                                onClick={() => setReorderTarget({ customer, order })}
+                                title={`${t("reorder.button")}: ${formatOrderNo(order)}`}
+                                aria-label={`${t("reorder.button")}: ${formatOrderNo(order)}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-teal transition hover:bg-teal/10"
+                              >
+                                <RotateCcw className="h-4 w-4" />
+                              </button>
+                            )}
                             {customer?.phone && (
                               <button
                                 type="button"
@@ -389,6 +401,16 @@ export default function OrdersPage() {
                         )}
                       </div>
                     </Link>
+                    {canCreate && customer && (
+                      <button
+                        type="button"
+                        onClick={() => setReorderTarget({ customer, order })}
+                        aria-label={`${t("reorder.button")}: ${formatOrderNo(order)}`}
+                        className="flex w-12 shrink-0 items-center justify-center border-l border-ink/[0.06] text-teal active:bg-teal/10"
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                      </button>
+                    )}
                     {customer?.phone && (
                       <button
                         type="button"
@@ -408,10 +430,16 @@ export default function OrdersPage() {
       </div>
 
       <NewOrderModal
-        open={showNew}
-        onClose={() => setShowNew(false)}
+        open={showNew || !!reorderTarget}
+        presetCustomer={reorderTarget?.customer ?? null}
+        reorderFrom={reorderTarget?.order ?? null}
+        onClose={() => {
+          setShowNew(false);
+          setReorderTarget(null);
+        }}
         onCreated={(order) => {
           setShowNew(false);
+          setReorderTarget(null);
           toast(t("orderForm.created", { no: formatOrderNo(order) }));
           router.push(`/orders/${order._id}`);
         }}

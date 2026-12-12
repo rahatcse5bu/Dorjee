@@ -21,6 +21,8 @@ import { MeasurementInput } from "./MeasurementField";
 import { NewClothTypePanel } from "./NewClothTypePanel";
 
 export interface DraftItem {
+  /** Tracks which past order item this draft was copied from during reorder (`<orderId>:<index>`). */
+  sourceKey?: string;
   clothType: string;
   /** Making charge (mojuri) per piece. */
   making: string;
@@ -163,6 +165,7 @@ export function ItemsEditor({
   catalog,
   customer,
   prefillHint = true,
+  allowEmpty = false,
   onCatalogChange,
 }: {
   items: DraftItem[];
@@ -172,6 +175,8 @@ export function ItemsEditor({
   customer?: Customer | null;
   /** Shows the "filled from saved measurements" note; off when editing an existing order. */
   prefillHint?: boolean;
+  /** Lets the user remove down to 0 items (used when picking items from a past order). */
+  allowEmpty?: boolean;
   /** Lets the user add a cloth type from the order form; the editor passes up the saved catalog. */
   onCatalogChange?: (catalog: Catalog) => void;
 }) {
@@ -209,7 +214,7 @@ export function ItemsEditor({
               </span>
               <div className="flex items-center gap-2">
                 {lineTotal > 0 && <span className="text-sm font-semibold text-ink">{money(lineTotal)}</span>}
-                {items.length > 1 && (
+                {(allowEmpty || items.length > 1) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -558,6 +563,12 @@ export function ItemsEditor({
           </div>
         );
       })}
+
+      {items.length === 0 && (
+        <p className="rounded-xl border border-dashed border-ink/15 bg-paper/40 px-4 py-4 text-center text-sm text-ink/55">
+          {t("reorder.noneSelected")}
+        </p>
+      )}
 
       <button
         type="button"

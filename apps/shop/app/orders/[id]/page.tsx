@@ -12,6 +12,7 @@ import {
   Pencil,
   Phone,
   Printer,
+  RotateCcw,
   Ruler,
   Scissors,
   Trash2,
@@ -20,6 +21,7 @@ import {
 import { DraftItem, draftsToItems, ItemsEditor, itemToDraft } from "../../../components/orders/ItemsEditor";
 import { AssigneeSelect } from "../../../components/orders/AssigneeSelect";
 import { MeasurementValue } from "../../../components/orders/MeasurementField";
+import { NewOrderModal } from "../../../components/orders/NewOrderModal";
 import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, MeasurementTypeTag, PriceBreakdown, PriorityToggle, UrgentBadge } from "../../../components/orders/OrderBits";
 import { WhatsAppDialog, WhatsAppIcon } from "../../../components/orders/WhatsAppDialog";
 import { useToast } from "../../../components/Toast";
@@ -77,6 +79,7 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
+  const [reorderOpen, setReorderOpen] = useState(false);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [catalog, setCatalog] = useState<Catalog>(EMPTY_CATALOG);
   const [loading, setLoading] = useState(true);
@@ -333,6 +336,12 @@ export default function OrderDetailPage() {
               <Printer className="h-4 w-4" />
               {t("order.printMemo")}
             </Link>
+            {canEdit && customer && (
+              <button type="button" className={btnSecondary} onClick={() => setReorderOpen(true)}>
+                <RotateCcw className="h-4 w-4" />
+                {t("reorder.button")}
+              </button>
+            )}
             {nextStep && (
               <button type="button" className={btnPrimary} onClick={() => void quickStatus(nextStep.status)}>
                 <nextStep.icon className="h-4 w-4" />
@@ -719,6 +728,17 @@ export default function OrderDetailPage() {
         </div>
       </Modal>
       <WhatsAppDialog open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} order={order} customer={customer} />
+      <NewOrderModal
+        open={reorderOpen}
+        presetCustomer={customer}
+        reorderFrom={order}
+        onClose={() => setReorderOpen(false)}
+        onCreated={(created) => {
+          setReorderOpen(false);
+          toast(t("orderForm.created", { no: formatOrderNo(created) }));
+          router.push(`/orders/${created._id}`);
+        }}
+      />
     </section>
   );
 }

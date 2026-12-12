@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
-import { Check, PackagePlus, Search, UserPlus, X } from "lucide-react";
+import { Check, ChevronDown, PackagePlus, Plus, RotateCcw, Search, UserPlus, X } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { loadShopMessagingInfo } from "../../lib/messages";
 import { useI18n } from "../../lib/i18n";
@@ -9,9 +9,11 @@ import {
   Catalog,
   Customer,
   EMPTY_CATALOG,
+  formatOrderNo,
   Measurements,
   normalizeCatalog,
   Order,
+  orderItems,
   PAYMENT_METHODS,
   StaffMember,
 } from "../../lib/orders";
@@ -20,7 +22,7 @@ import { errorMessage, useSession } from "../../lib/session";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "../ui";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { PriorityToggle } from "./OrderBits";
-import { DraftItem, draftsToItems, draftsTotal, ItemsEditor, newDraftItem } from "./ItemsEditor";
+import { DraftItem, draftsToItems, draftsTotal, ItemsEditor, itemToDraft, newDraftItem } from "./ItemsEditor";
 
 function defaultDeliveryDate(days = 7) {
   const d = new Date();
@@ -29,22 +31,46 @@ function defaultDeliveryDate(days = 7) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function isUntouchedBlank(list: DraftItem[]) {
+  if (list.length !== 1) return false;
+  const d = list[0];
+  return (
+    !d.sourceKey &&
+    d.making === "" &&
+    d.fabricPrice === "" &&
+    d.fabricQty === "" &&
+    d.fabricRate === "" &&
+    d.fabric === "" &&
+    d.color === "" &&
+    d.styleNotes === ""
+  );
+}
+
+const sourceKey = (orderId: string, idx: number) => `${orderId}:${idx}`;
+
 export function NewOrderModal({
   open,
   onClose,
   onCreated,
   presetCustomer,
+  reorderFrom,
+  customerOrders: initialCustomerOrders,
 }: {
   open: boolean;
   onClose: () => void;
   onCreated: (order: Order) => void;
   presetCustomer?: Customer | null;
+  /** Pre-opens in reorder mode with this past order's items selected. */
+  reorderFrom?: Order | null;
+  /** Optional already-loaded orders for `presetCustomer` to avoid an extra fetch. */
+  customerOrders?: Order[];
 }) {
-  const { t, money, num } = useI18n();
+  const { t, money, num, date } = useI18n();
   const { token, shopId } = useSession();
   const { can } = usePermissions();
   const canAddCustomers = can("customers", "manage");
   const canTakePayments = can("payments", "manage");
+  const canSeeAmounts = can("payments");
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [catalog, setCatalog] = useState<Catalog>(EMPTY_CATALOG);
@@ -58,6 +84,9 @@ export function NewOrderModal({
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", address: "" });
 
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [pastOrders, setPastOrders] = useState<Order[]>([]);
+  const [selectedOrderId, setSelectedOrderId] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [deliveryDate, setDeliveryDate] = useState(defaultDeliveryDate());
   const [assignedTo, setAssignedTo] = useState("");
   const [discount, setDiscount] = useState("");
@@ -85,22 +114,33 @@ export function NewOrderModal({
     setNotes("");
     setPriority("normal");
     setSaveToProfile(can("customers", "manage"));
+    setPastOrders(reorderFrom ? [reorderFrom] : []);
+    setSelectedOrderId(reorderFrom?._id ?? "");
+    setPickerOpen(!!reorderFrom);
     void loadShopMessagingInfo(shopId, token).then((shop) => {
       if (shop?.defaultDeliveryDays != null) setDeliveryDate(defaultDeliveryDate(shop.defaultDeliveryDays));
     });
 
     void (async () => {
       try {
-        const [catalogResult, customerResult, staffResult] = await Promise.all([
+        const targetCustomer = presetCustomer ?? null;
+        const [catalogResult, customerResult, staffResult, pastResult] = await Promise.all([
           apiRequest<Catalog>(`/shops/${shopId}/catalog`, {}, token),
           presetCustomer ? Promise.resolve([]) : apiRequest<Customer[]>(`/shops/${shopId}/customers`, {}, token),
           apiRequest<StaffMember[]>(`/shops/${shopId}/staff`, {}, token).catch(() => []),
+          initialCustomerOrders
+            ? Promise.resolve(initialCustomerOrders)
+            : targetCustomer
+              ? apiRequest<Order[]>(`/shops/${shopId}/orders?customerId=${encodeURIComponent(targetCustomer._id)}`, {}, token).catch(() => [])
+              : Promise.resolve([]),
         ]);
         const nextCatalog = normalizeCatalog(catalogResult);
         setCatalog(nextCatalog);
         setCustomers(customerResult);
         setStaff(staffResult);
-        selectCustomer(presetCustomer ?? null, nextCatalog);
+        const withItems = (pastResult.length ? pastResult : reorderFrom ? [reorderFrom] : []).filter((o) => orderItems(o).length > 0);
+        setPastOrders(withItems);
+        selectCustomer(targetCustomer, nextCatalog, reorderFrom ?? null, withItems);
       } catch (err) {
         setError(errorMessage(err, t("common.somethingWrong")));
       }
@@ -116,11 +156,74 @@ export function NewOrderModal({
       .slice(0, 6);
   }, [customers, query]);
 
-  function selectCustomer(next: Customer | null, cat: Catalog = catalog) {
+  async function loadPastOrdersFor(customerId: string) {
+    if (!shopId) return;
+    try {
+      const list = await apiRequest<Order[]>(`/shops/${shopId}/orders?customerId=${encodeURIComponent(customerId)}`, {}, token);
+      const withItems = list.filter((o) => orderItems(o).length > 0);
+      setPastOrders(withItems);
+      if (withItems.length > 0) setSelectedOrderId((prev) => prev || withItems[0]._id);
+    } catch {
+      setPastOrders([]);
+    }
+  }
+
+  function selectCustomer(next: Customer | null, cat: Catalog = catalog, initialReorder: Order | null = null, preloadedOrders?: Order[]) {
     setCustomer(next);
     setShowSuggestions(false);
     setActiveIndex(-1);
+    if (initialReorder) {
+      const copied = orderItems(initialReorder).map((item, idx) => ({
+        ...itemToDraft(item, cat),
+        sourceKey: sourceKey(initialReorder._id, idx),
+      }));
+      setItems(copied.length > 0 ? copied : [newDraftItem(cat, next, cat.clothTypes[0] ?? "")]);
+      setSelectedOrderId(initialReorder._id);
+      setPickerOpen(true);
+      return;
+    }
     setItems([newDraftItem(cat, next, cat.clothTypes[0] ?? "")]);
+    setPickerOpen(false);
+    setSelectedOrderId(preloadedOrders?.[0]?._id ?? "");
+    if (!preloadedOrders) {
+      setPastOrders([]);
+      if (next) void loadPastOrdersFor(next._id);
+    }
+  }
+
+  const activePastOrder = pastOrders.find((o) => o._id === selectedOrderId) ?? pastOrders[0] ?? null;
+  const activePastItems = activePastOrder ? orderItems(activePastOrder) : [];
+
+  function togglePastItem(order: Order, idx: number) {
+    const key = sourceKey(order._id, idx);
+    const exists = items.some((d) => d.sourceKey === key);
+    if (exists) {
+      setItems(items.filter((d) => d.sourceKey !== key));
+      return;
+    }
+    const raw = orderItems(order)[idx];
+    if (!raw) return;
+    const draft: DraftItem = { ...itemToDraft(raw, catalog), sourceKey: key };
+    setItems(isUntouchedBlank(items) ? [draft] : [...items, draft]);
+  }
+
+  function selectAllPastItems(order: Order) {
+    const existingKeys = new Set(items.map((d) => d.sourceKey).filter(Boolean));
+    const missing = orderItems(order)
+      .map((item, idx) => ({ ...itemToDraft(item, catalog), sourceKey: sourceKey(order._id, idx) }))
+      .filter((d) => !existingKeys.has(d.sourceKey));
+    if (missing.length === 0) return;
+    setItems(isUntouchedBlank(items) ? missing : [...items, ...missing]);
+  }
+
+  function clearPastItems(order: Order) {
+    const prefix = `${order._id}:`;
+    setItems(items.filter((d) => !d.sourceKey?.startsWith(prefix)));
+  }
+
+  function addNewClothType(clothType: string) {
+    const draft = newDraftItem(catalog, customer, clothType);
+    setItems(isUntouchedBlank(items) ? [draft] : [...items, draft]);
   }
 
   function onSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -241,8 +344,8 @@ export function NewOrderModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={t("orderForm.title")}
-      icon={PackagePlus}
+      title={reorderFrom ? `${t("reorder.title")} · ${formatOrderNo(reorderFrom)}` : t("orderForm.title")}
+      icon={reorderFrom ? RotateCcw : PackagePlus}
       size="xl"
       footer={
         <>
@@ -273,11 +376,13 @@ export function NewOrderModal({
                     {customer.address && <p className="truncate text-xs text-ink/45">{customer.address}</p>}
                   </div>
                 </div>
-                {!presetCustomer && (
+                {!presetCustomer && !reorderFrom && (
                   <button
                     type="button"
                     onClick={() => {
                       setCustomer(null);
+                      setPastOrders([]);
+                      setPickerOpen(false);
                       setQuery("");
                     }}
                     className="text-xs font-semibold text-teal hover:underline"
@@ -396,13 +501,148 @@ export function NewOrderModal({
 
           {/* Items */}
           {customer && (
-            <section className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/50">{t("orderForm.items")}</h3>
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/50">{t("orderForm.items")}</h3>
+                {pastOrders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-teal/[0.06] px-3 py-1 text-xs font-semibold text-teal transition hover:bg-teal/10"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    {pickerOpen ? t("reorder.hidePast") : t("reorder.loadPast")}
+                    <ChevronDown className={`h-3.5 w-3.5 transition ${pickerOpen ? "rotate-180" : ""}`} />
+                  </button>
+                )}
+              </div>
+
+              {/* Existing items picker from past order + quick add new item */}
+              {pickerOpen && activePastOrder && (
+                <div className="space-y-3 rounded-xl border border-teal/25 bg-teal/[0.03] p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-ink">{t("reorder.pickTitle")}</p>
+                      <p className="text-xs text-ink/55">{t("reorder.pickHint")}</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => selectAllPastItems(activePastOrder)}
+                        className="font-semibold text-teal hover:underline"
+                      >
+                        {t("reorder.selectAll")}
+                      </button>
+                      <span className="text-ink/25">·</span>
+                      <button
+                        type="button"
+                        onClick={() => clearPastItems(activePastOrder)}
+                        className="font-semibold text-ink/55 hover:text-coral"
+                      >
+                        {t("reorder.clear")}
+                      </button>
+                    </div>
+                  </div>
+
+                  {pastOrders.length > 1 && (
+                    <label className="flex items-center gap-2 text-xs text-ink/60">
+                      <span className="shrink-0 font-medium">{t("reorder.from")}:</span>
+                      <select
+                        className={`${inputClass} py-1.5 text-xs`}
+                        value={activePastOrder._id}
+                        onChange={(e) => setSelectedOrderId(e.target.value)}
+                      >
+                        {pastOrders.map((o) => (
+                          <option key={o._id} value={o._id}>
+                            {formatOrderNo(o)} · {date(o.createdAt)} · {orderItems(o).map((i) => i.clothType).join(", ")}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {activePastItems.map((pastItem, idx) => {
+                      const key = sourceKey(activePastOrder._id, idx);
+                      const checked = items.some((d) => d.sourceKey === key);
+                      const mCount = Object.keys(pastItem.measurements ?? {}).length;
+                      const detailParts = [
+                        pastItem.fabric,
+                        pastItem.color,
+                        mCount > 0 ? t("reorder.measurementsCount", { n: num(mCount) }) : "",
+                      ].filter(Boolean);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          onClick={() => togglePastItem(activePastOrder, idx)}
+                          className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                            checked
+                              ? "border-teal bg-white shadow-sm ring-1 ring-teal/30"
+                              : "border-ink/10 bg-white/70 hover:border-teal/40"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                              checked ? "border-teal bg-teal text-white" : "border-ink/25 bg-white"
+                            }`}
+                          >
+                            {checked && <Check className="h-3 w-3" strokeWidth={3} />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-baseline justify-between gap-2">
+                              <span className="truncate text-sm font-semibold text-ink">
+                                {pastItem.clothType}
+                                {pastItem.quantity > 1 && (
+                                  <span className="ml-1 font-normal text-ink/55">× {num(pastItem.quantity)}</span>
+                                )}
+                              </span>
+                              {canSeeAmounts && (
+                                <span className="shrink-0 text-xs font-semibold text-ink/70">
+                                  {money(pastItem.price * (pastItem.quantity || 1))}
+                                </span>
+                              )}
+                            </span>
+                            {detailParts.length > 0 && (
+                              <span className="mt-0.5 block truncate text-xs text-ink/50">{detailParts.join(" · ")}</span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {catalog.clothTypes.length > 0 && (
+                    <div className="border-t border-teal/15 pt-2.5">
+                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink/50">
+                        {t("reorder.addNew")}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {catalog.clothTypes.map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => addNewClothType(type)}
+                            className="inline-flex items-center gap-1 rounded-full border border-dashed border-teal/45 bg-white px-2.5 py-1 text-xs font-medium text-teal transition hover:border-teal hover:bg-teal/5"
+                          >
+                            <Plus className="h-3 w-3" />
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <ItemsEditor
                 items={items}
                 onChange={setItems}
                 catalog={catalog}
                 customer={customer}
+                allowEmpty={pickerOpen}
                 onCatalogChange={setCatalog}
               />
               {canAddCustomers && (
