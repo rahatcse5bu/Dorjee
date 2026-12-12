@@ -5,13 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowUpRight, CalendarClock, ChevronRight } from "lucide-react";
 import { TranslationKey, useI18n } from "../lib/i18n";
 import { Customer, daysUntilDelivery, dueAmount, formatOrderNo, OPEN_STATUSES, Order, orderItems, payable, STATUS_STYLE } from "../lib/orders";
-import { cardClass, Skeleton } from "./ui";
+import { btnSecondary, cardClass, Skeleton } from "./ui";
 
 const DAY_MS = 86_400_000;
 /** Yesterday through six days ahead. */
 const FIRST_DAY = -1;
 const LAST_DAY = 6;
 const OVERDUE = "overdue";
+const PAGE_SIZE = 20;
 
 interface DayTotals {
   key: string;
@@ -52,6 +53,7 @@ export function DailyDeliveries({
 }) {
   const { t, money, num, date, lang } = useI18n();
   const [selected, setSelected] = useState("0");
+  const [shown, setShown] = useState(PAGE_SIZE);
   const strip = useRef<HTMLDivElement>(null);
 
   // Start the strip at yesterday so today is in view on a phone.
@@ -162,7 +164,10 @@ export function DailyDeliveries({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setSelected(d.key)}
+                  onClick={() => {
+                    setSelected(d.key);
+                    setShown(PAGE_SIZE);
+                  }}
                   className={`w-[150px] shrink-0 snap-start rounded-xl border p-3 text-left transition ${
                     active
                       ? isOverdue
@@ -218,7 +223,7 @@ export function DailyDeliveries({
               <p className="px-5 py-8 text-center text-sm text-ink/50">{t("daily.none")}</p>
             ) : (
               <ul className="divide-y divide-ink/[0.05]">
-                {current.orders.slice(0, 20).map((order) => {
+                {current.orders.slice(0, shown).map((order) => {
                   const customer = customers[order.customerId];
                   const due = dueAmount(order);
                   return (
@@ -252,6 +257,13 @@ export function DailyDeliveries({
                   );
                 })}
               </ul>
+            )}
+            {current.orders.length > shown && (
+              <div className="border-t border-ink/[0.05] p-3">
+                <button type="button" className={`${btnSecondary} w-full`} onClick={() => setShown((n) => n + PAGE_SIZE)}>
+                  {t("daily.showMore", { n: current.orders.length - shown })}
+                </button>
+              </div>
             )}
           </div>
         </>
