@@ -19,6 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { DailyDeliveries } from "../../components/DailyDeliveries";
+import { DailyOrders } from "../../components/DailyOrders";
 import { btnPrimary, cardClass, inputClass, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
@@ -342,6 +343,9 @@ export default function DashboardPage() {
               ),
             )}
           </div>
+
+          {/* Orders taken, day by day */}
+          <DailyOrders orders={scoped} customers={customers} loading={loading} canSeeAmounts={canSeeAmounts} />
 
           {/* Deliveries and money, day by day */}
           <DailyDeliveries orders={scoped} customers={customers} loading={loading} canSeeAmounts={canSeeAmounts} isTailor={isTailor} />
