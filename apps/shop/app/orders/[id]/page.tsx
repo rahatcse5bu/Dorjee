@@ -55,6 +55,8 @@ import {
   EMPTY_CATALOG,
   normalizeCatalog,
   orderPriceTotals,
+  pastItemsOf,
+  profileWithItems,
 } from "../../../lib/orders";
 import { usePermissions } from "../../../lib/permissions";
 import { errorMessage, useSession } from "../../../lib/session";
@@ -238,18 +240,39 @@ export default function OrderDetailPage() {
   }
 
   async function saveItems() {
-    if (!editingItems) return;
+    if (!editingItems || !order) return;
     setItemsError("");
     const parsed = draftsToItems(editingItems);
     if (typeof parsed === "string") {
       setItemsError(t(parsed));
       return;
     }
+    const original = new Map(pastItemsOf(order).map(({ item, keys }) => [keys[0], item]));
+    const edits = parsed.map((item, i) => {
+      const was = original.get(editingItems[i].sourceKey ?? "");
+      return { item, before: was?.clothType === item.clothType ? was.measurements ?? {} : undefined };
+    });
     try {
       await patchOrder({ orderItems: parsed }, "order.updated");
       setEditingItems(null);
     } catch (err) {
       setItemsError(errorMessage(err, t("common.somethingWrong")));
+      return;
+    }
+    await saveToProfile(edits);
+  }
+
+  /** The profile holds the customer's main measurements, so edits made on an order go there too. */
+  async function saveToProfile(edits: Parameters<typeof profileWithItems>[2]) {
+    if (!customer || !can("customers", "manage")) return;
+    const path = `/shops/${shopId}/customers/${customer._id}`;
+    try {
+      const measurementsByType = profileWithItems(catalog, await apiRequest<Customer>(path, {}, token), edits);
+      if (!measurementsByType) return;
+      setCustomer(await apiRequest<Customer>(path, { method: "PATCH", body: JSON.stringify({ measurementsByType }) }, token));
+      toast(t("order.profileUpdated"));
+    } catch {
+      toast(t("order.profileNotUpdated"), "error");
     }
   }
 
@@ -387,7 +410,7 @@ export default function OrderDetailPage() {
                   className="inline-flex items-center gap-1.5 text-sm font-medium text-teal hover:underline"
                   onClick={() => {
                     setItemsError("");
-                    setEditingItems(orderItems(order).map((item) => itemToDraft(item, catalog)));
+                    setEditingItems(pastItemsOf(order).map(({ item, keys }) => ({ ...itemToDraft(item, catalog), sourceKey: keys[0] })));
                   }}
                 >
                   <Pencil className="h-3.5 w-3.5" />

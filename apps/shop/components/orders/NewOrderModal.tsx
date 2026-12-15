@@ -11,14 +11,14 @@ import {
   distinctPastItems,
   EMPTY_CATALOG,
   formatOrderNo,
-  Measurements,
   normalizeCatalog,
   Order,
   orderItems,
   PastItem,
   pastItemsOf,
   PAYMENT_METHODS,
-  sameMeasurements,
+  profileWithItems,
+  reorderMeasurements,
   StaffMember,
 } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
@@ -51,7 +51,10 @@ function isUntouchedBlank(list: DraftItem[]) {
   );
 }
 
-const pastToDraft = ({ item, keys }: PastItem, catalog: Catalog): DraftItem => ({ ...itemToDraft(item, catalog), sourceKey: keys[0] });
+const pastToDraft = ({ item, keys }: PastItem, catalog: Catalog, customer: Customer | null): DraftItem => ({
+  ...itemToDraft({ ...item, measurements: reorderMeasurements(catalog, customer, item) }, catalog),
+  sourceKey: keys[0],
+});
 
 export function NewOrderModal({
   open,
@@ -130,15 +133,18 @@ export function NewOrderModal({
 
     void (async () => {
       try {
-        const targetCustomer = presetCustomer ?? null;
-        const [catalogResult, customerResult, staffResult, pastResult] = await Promise.all([
+        const [targetCustomer, catalogResult, customerResult, staffResult, pastResult] = await Promise.all([
+          // Refetched: the page's copy may miss measurements saved since it loaded.
+          presetCustomer
+            ? apiRequest<Customer>(`/shops/${shopId}/customers/${presetCustomer._id}`, {}, token).catch(() => presetCustomer)
+            : Promise.resolve(null),
           apiRequest<Catalog>(`/shops/${shopId}/catalog`, {}, token),
           presetCustomer ? Promise.resolve([]) : apiRequest<Customer[]>(`/shops/${shopId}/customers`, {}, token),
           apiRequest<StaffMember[]>(`/shops/${shopId}/staff`, {}, token).catch(() => []),
           initialCustomerOrders
             ? Promise.resolve(initialCustomerOrders)
-            : targetCustomer
-              ? apiRequest<Order[]>(`/shops/${shopId}/orders?customerId=${encodeURIComponent(targetCustomer._id)}`, {}, token).catch(() => [])
+            : presetCustomer
+              ? apiRequest<Order[]>(`/shops/${shopId}/orders?customerId=${encodeURIComponent(presetCustomer._id)}`, {}, token).catch(() => [])
               : Promise.resolve([]),
         ]);
         const nextCatalog = normalizeCatalog(catalogResult);
@@ -178,7 +184,7 @@ export function NewOrderModal({
     setActiveIndex(-1);
     if (opening && reorder) {
       // One order starts with its items selected; "all" starts empty for the user to pick.
-      setItems(reorderFrom ? pastItemsOf(reorderFrom).map((past) => pastToDraft(past, cat)) : []);
+      setItems(reorderFrom ? pastItemsOf(reorderFrom).map((past) => pastToDraft(past, cat, next)) : []);
       return;
     }
     setItems([newDraftItem(cat, next, cat.clothTypes[0] ?? "")]);
@@ -198,7 +204,7 @@ export function NewOrderModal({
   const isPicked = (past: PastItem) => items.some((d) => d.sourceKey && past.keys.includes(d.sourceKey));
 
   function addPastItems(list: PastItem[]) {
-    const drafts = list.filter((past) => !isPicked(past)).map((past) => pastToDraft(past, catalog));
+    const drafts = list.filter((past) => !isPicked(past)).map((past) => pastToDraft(past, catalog, customer));
     if (drafts.length) setItems(isUntouchedBlank(items) ? drafts : [...items, ...drafts]);
   }
 
@@ -301,20 +307,8 @@ export function NewOrderModal({
       );
 
       if (saveToProfile) {
-        // Saved per cloth type, so a shirt's Length never overwrites a pant's.
-        const byType: Record<string, Measurements> = { ...(customer.measurementsByType ?? {}) };
-        let changed = false;
-        const past = new Map(pastOrders.flatMap(pastItemsOf).map((p) => [p.keys[0], p.item]));
-        for (const [index, item] of parsed.entries()) {
-          if (Object.keys(item.measurements ?? {}).length === 0) continue;
-          // An old item reordered as it was must not overwrite newer saved measurements.
-          const source = past.get(items[index].sourceKey ?? "");
-          const hasSaved = Object.keys(byType[item.clothType] ?? {}).length > 0;
-          if (source && hasSaved && sameMeasurements(source.measurements, item.measurements)) continue;
-          byType[item.clothType] = { ...(byType[item.clothType] ?? {}), ...item.measurements };
-          changed = true;
-        }
-        if (changed) {
+        const byType = profileWithItems(catalog, customer, parsed.map((item) => ({ item })));
+        if (byType) {
           await apiRequest(
             `/shops/${shopId}/customers/${customer._id}`,
             { method: "PATCH", body: JSON.stringify({ measurementsByType: byType }) },
@@ -557,7 +551,7 @@ export function NewOrderModal({
                     {pastItems.map((past) => {
                       const { item: pastItem, order: pastOrder } = past;
                       const checked = isPicked(past);
-                      const measured = Object.entries(pastItem.measurements ?? {})
+                      const measured = Object.entries(reorderMeasurements(catalog, customer, pastItem))
                         .map(([label, value]) => `${label} ${measurementValue(value, t)}`)
                         .join(", ");
                       const detailParts = [

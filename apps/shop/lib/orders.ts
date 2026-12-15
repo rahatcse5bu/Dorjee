@@ -66,6 +66,32 @@ export function savedForType(catalog: Catalog, customer: Customer | null | undef
   return { ...legacy, ...(customer.measurementsByType?.[clothType] ?? {}) };
 }
 
+/** A past item's measurements for a reorder: the customer's profile wins, the old item only fills what it lacks. */
+export function reorderMeasurements(catalog: Catalog, customer: Customer | null | undefined, item: OrderItem): Measurements {
+  return { ...item.measurements, ...savedForType(catalog, customer, item.clothType) };
+}
+
+/**
+ * The customer's measurementsByType after saving order items to their profile, or
+ * null when nothing changes. Only values that differ from `before` (default: the
+ * profile itself) win, so editing one value on an old order doesn't bring back its
+ * other old ones. Saved per cloth type: a shirt's Length never overwrites a pant's.
+ */
+export function profileWithItems(
+  catalog: Catalog,
+  customer: Customer,
+  items: Array<{ item: OrderItem; before?: Measurements }>,
+): Record<string, Measurements> | null {
+  let next = customer;
+  for (const { item, before = savedForType(catalog, customer, item.clothType) } of items) {
+    const edited = Object.entries(item.measurements ?? {}).filter(([label, value]) => String(before[label]) !== String(value));
+    if (edited.length === 0) continue;
+    const merged = { ...reorderMeasurements(catalog, next, item), ...Object.fromEntries(edited) };
+    next = { ...next, measurementsByType: { ...next.measurementsByType, [item.clothType]: merged } };
+  }
+  return next === customer ? null : next.measurementsByType ?? null;
+}
+
 export interface OrderItem {
   clothType: string;
   /** Per piece: making charge + fabric price when split. */
@@ -211,12 +237,6 @@ export function orderItems(order: Order): OrderItem[] {
   return [{ clothType: order.clothType ?? "—", price: order.amount ?? 0, quantity: 1, measurements: order.measurements ?? {} }];
 }
 
-/** Same labels and values, whatever their order or whether numbers came back as text. */
-const measurementsKey = (m: Measurements = {}) =>
-  JSON.stringify(Object.entries(m).map(([label, value]) => [label, String(value)]).sort());
-
-export const sameMeasurements = (a?: Measurements, b?: Measurements) => measurementsKey(a) === measurementsKey(b);
-
 export interface PastItem {
   order: Order;
   item: OrderItem;
@@ -229,9 +249,9 @@ export function pastItemsOf(order: Order): PastItem[] {
 }
 
 /**
- * Every different item across past orders (newest first). Items repeat only when
- * garment, fabric, color, style and measurements all match; the newest copy is
- * kept, so its price is the latest one.
+ * Every different item across past orders (newest first). Items are the same when
+ * garment, fabric, color and style match; measurements don't count because a reorder
+ * takes them from the profile. The newest copy is kept, so its price is the latest one.
  */
 export function distinctPastItems(orders: Order[]): PastItem[] {
   const byLook = new Map<string, PastItem>();
@@ -245,8 +265,6 @@ export function distinctPastItems(orders: Order[]): PastItem[] {
       text(item.color),
       text(item.colorHex),
       text(item.styleNotes),
-      item.measurementType ?? "taken",
-      measurementsKey(item.measurements),
     ]);
     const seen = byLook.get(look);
     if (seen) seen.keys.push(...past.keys);
