@@ -68,7 +68,7 @@ export default function CustomerProfilePage() {
   const [savingMeasurements, setSavingMeasurements] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
-  const [reorderOrder, setReorderOrder] = useState<Order | null>(null);
+  const [reorderOrder, setReorderOrder] = useState<Order | "all" | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
@@ -229,7 +229,7 @@ export default function CustomerProfilePage() {
                 type="button"
                 className={btnSecondary}
                 onClick={() => {
-                  setReorderOrder(orders[0]);
+                  setReorderOrder("all");
                   setNewOrderOpen(true);
                 }}
               >

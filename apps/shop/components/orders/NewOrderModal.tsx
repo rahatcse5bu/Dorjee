@@ -8,17 +8,22 @@ import { useI18n } from "../../lib/i18n";
 import {
   Catalog,
   Customer,
+  distinctPastItems,
   EMPTY_CATALOG,
   formatOrderNo,
   Measurements,
   normalizeCatalog,
   Order,
   orderItems,
+  PastItem,
+  pastItemsOf,
   PAYMENT_METHODS,
+  sameMeasurements,
   StaffMember,
 } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
 import { errorMessage, useSession } from "../../lib/session";
+import { measurementValue } from "../customer/PortalBits";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "../ui";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { PriorityToggle } from "./OrderBits";
@@ -46,25 +51,26 @@ function isUntouchedBlank(list: DraftItem[]) {
   );
 }
 
-const sourceKey = (orderId: string, idx: number) => `${orderId}:${idx}`;
+const pastToDraft = ({ item, keys }: PastItem, catalog: Catalog): DraftItem => ({ ...itemToDraft(item, catalog), sourceKey: keys[0] });
 
 export function NewOrderModal({
   open,
   onClose,
   onCreated,
   presetCustomer,
-  reorderFrom,
+  reorderFrom: reorder,
   customerOrders: initialCustomerOrders,
 }: {
   open: boolean;
   onClose: () => void;
   onCreated: (order: Order) => void;
   presetCustomer?: Customer | null;
-  /** Pre-opens in reorder mode with this past order's items selected. */
-  reorderFrom?: Order | null;
+  /** Opens in reorder mode: one past order with its items selected, or "all" to pick from everything ordered before. */
+  reorderFrom?: Order | "all" | null;
   /** Optional already-loaded orders for `presetCustomer` to avoid an extra fetch. */
   customerOrders?: Order[];
 }) {
+  const reorderFrom = reorder === "all" ? null : reorder;
   const { t, money, num, date } = useI18n();
   const { token, shopId } = useSession();
   const { can } = usePermissions();
@@ -85,6 +91,7 @@ export function NewOrderModal({
 
   const [items, setItems] = useState<DraftItem[]>([]);
   const [pastOrders, setPastOrders] = useState<Order[]>([]);
+  // "" shows every different item from all past orders.
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [deliveryDate, setDeliveryDate] = useState(defaultDeliveryDate());
@@ -116,7 +123,7 @@ export function NewOrderModal({
     setSaveToProfile(can("customers", "manage"));
     setPastOrders(reorderFrom ? [reorderFrom] : []);
     setSelectedOrderId(reorderFrom?._id ?? "");
-    setPickerOpen(!!reorderFrom);
+    setPickerOpen(!!reorder);
     void loadShopMessagingInfo(shopId, token).then((shop) => {
       if (shop?.defaultDeliveryDays != null) setDeliveryDate(defaultDeliveryDate(shop.defaultDeliveryDays));
     });
@@ -138,9 +145,8 @@ export function NewOrderModal({
         setCatalog(nextCatalog);
         setCustomers(customerResult);
         setStaff(staffResult);
-        const withItems = (pastResult.length ? pastResult : reorderFrom ? [reorderFrom] : []).filter((o) => orderItems(o).length > 0);
-        setPastOrders(withItems);
-        selectCustomer(targetCustomer, nextCatalog, reorderFrom ?? null, withItems);
+        setPastOrders(pastResult.length ? pastResult : reorderFrom ? [reorderFrom] : []);
+        selectCustomer(targetCustomer, nextCatalog, true);
       } catch (err) {
         setError(errorMessage(err, t("common.somethingWrong")));
       }
@@ -160,65 +166,45 @@ export function NewOrderModal({
     if (!shopId) return;
     try {
       const list = await apiRequest<Order[]>(`/shops/${shopId}/orders?customerId=${encodeURIComponent(customerId)}`, {}, token);
-      const withItems = list.filter((o) => orderItems(o).length > 0);
-      setPastOrders(withItems);
-      if (withItems.length > 0) setSelectedOrderId((prev) => prev || withItems[0]._id);
+      setPastOrders(list);
     } catch {
       setPastOrders([]);
     }
   }
 
-  function selectCustomer(next: Customer | null, cat: Catalog = catalog, initialReorder: Order | null = null, preloadedOrders?: Order[]) {
+  function selectCustomer(next: Customer | null, cat: Catalog = catalog, opening = false) {
     setCustomer(next);
     setShowSuggestions(false);
     setActiveIndex(-1);
-    if (initialReorder) {
-      const copied = orderItems(initialReorder).map((item, idx) => ({
-        ...itemToDraft(item, cat),
-        sourceKey: sourceKey(initialReorder._id, idx),
-      }));
-      setItems(copied.length > 0 ? copied : [newDraftItem(cat, next, cat.clothTypes[0] ?? "")]);
-      setSelectedOrderId(initialReorder._id);
-      setPickerOpen(true);
+    if (opening && reorder) {
+      // One order starts with its items selected; "all" starts empty for the user to pick.
+      setItems(reorderFrom ? pastItemsOf(reorderFrom).map((past) => pastToDraft(past, cat)) : []);
       return;
     }
     setItems([newDraftItem(cat, next, cat.clothTypes[0] ?? "")]);
     setPickerOpen(false);
-    setSelectedOrderId(preloadedOrders?.[0]?._id ?? "");
-    if (!preloadedOrders) {
+    setSelectedOrderId("");
+    if (!opening) {
       setPastOrders([]);
       if (next) void loadPastOrdersFor(next._id);
     }
   }
 
-  const activePastOrder = pastOrders.find((o) => o._id === selectedOrderId) ?? pastOrders[0] ?? null;
-  const activePastItems = activePastOrder ? orderItems(activePastOrder) : [];
+  const selectedOrder = pastOrders.find((o) => o._id === selectedOrderId);
+  const pastItems = useMemo(
+    () => (selectedOrder ? pastItemsOf(selectedOrder) : distinctPastItems(pastOrders)),
+    [selectedOrder, pastOrders],
+  );
+  const isPicked = (past: PastItem) => items.some((d) => d.sourceKey && past.keys.includes(d.sourceKey));
 
-  function togglePastItem(order: Order, idx: number) {
-    const key = sourceKey(order._id, idx);
-    const exists = items.some((d) => d.sourceKey === key);
-    if (exists) {
-      setItems(items.filter((d) => d.sourceKey !== key));
-      return;
-    }
-    const raw = orderItems(order)[idx];
-    if (!raw) return;
-    const draft: DraftItem = { ...itemToDraft(raw, catalog), sourceKey: key };
-    setItems(isUntouchedBlank(items) ? [draft] : [...items, draft]);
+  function addPastItems(list: PastItem[]) {
+    const drafts = list.filter((past) => !isPicked(past)).map((past) => pastToDraft(past, catalog));
+    if (drafts.length) setItems(isUntouchedBlank(items) ? drafts : [...items, ...drafts]);
   }
 
-  function selectAllPastItems(order: Order) {
-    const existingKeys = new Set(items.map((d) => d.sourceKey).filter(Boolean));
-    const missing = orderItems(order)
-      .map((item, idx) => ({ ...itemToDraft(item, catalog), sourceKey: sourceKey(order._id, idx) }))
-      .filter((d) => !existingKeys.has(d.sourceKey));
-    if (missing.length === 0) return;
-    setItems(isUntouchedBlank(items) ? missing : [...items, ...missing]);
-  }
-
-  function clearPastItems(order: Order) {
-    const prefix = `${order._id}:`;
-    setItems(items.filter((d) => !d.sourceKey?.startsWith(prefix)));
+  function removePastItems(list: PastItem[]) {
+    const keys = new Set(list.flatMap((past) => past.keys));
+    setItems(items.filter((d) => !d.sourceKey || !keys.has(d.sourceKey)));
   }
 
   function addNewClothType(clothType: string) {
@@ -318,8 +304,13 @@ export function NewOrderModal({
         // Saved per cloth type, so a shirt's Length never overwrites a pant's.
         const byType: Record<string, Measurements> = { ...(customer.measurementsByType ?? {}) };
         let changed = false;
-        for (const item of parsed) {
+        const past = new Map(pastOrders.flatMap(pastItemsOf).map((p) => [p.keys[0], p.item]));
+        for (const [index, item] of parsed.entries()) {
           if (Object.keys(item.measurements ?? {}).length === 0) continue;
+          // An old item reordered as it was must not overwrite newer saved measurements.
+          const source = past.get(items[index].sourceKey ?? "");
+          const hasSaved = Object.keys(byType[item.clothType] ?? {}).length > 0;
+          if (source && hasSaved && sameMeasurements(source.measurements, item.measurements)) continue;
           byType[item.clothType] = { ...(byType[item.clothType] ?? {}), ...item.measurements };
           changed = true;
         }
@@ -344,8 +335,8 @@ export function NewOrderModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={reorderFrom ? `${t("reorder.title")} · ${formatOrderNo(reorderFrom)}` : t("orderForm.title")}
-      icon={reorderFrom ? RotateCcw : PackagePlus}
+      title={reorderFrom ? `${t("reorder.title")} · ${formatOrderNo(reorderFrom)}` : t(reorder ? "reorder.title" : "orderForm.title")}
+      icon={reorder ? RotateCcw : PackagePlus}
       size="xl"
       footer={
         <>
@@ -517,8 +508,8 @@ export function NewOrderModal({
                 )}
               </div>
 
-              {/* Existing items picker from past order + quick add new item */}
-              {pickerOpen && activePastOrder && (
+              {/* Past items to pick from + quick add new item */}
+              {pickerOpen && pastItems.length > 0 && (
                 <div className="space-y-3 rounded-xl border border-teal/25 bg-teal/[0.03] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -528,7 +519,7 @@ export function NewOrderModal({
                     <div className="flex items-center gap-2 text-xs">
                       <button
                         type="button"
-                        onClick={() => selectAllPastItems(activePastOrder)}
+                        onClick={() => addPastItems(pastItems)}
                         className="font-semibold text-teal hover:underline"
                       >
                         {t("reorder.selectAll")}
@@ -536,7 +527,7 @@ export function NewOrderModal({
                       <span className="text-ink/25">·</span>
                       <button
                         type="button"
-                        onClick={() => clearPastItems(activePastOrder)}
+                        onClick={() => removePastItems(pastItems)}
                         className="font-semibold text-ink/55 hover:text-coral"
                       >
                         {t("reorder.clear")}
@@ -549,9 +540,10 @@ export function NewOrderModal({
                       <span className="shrink-0 font-medium">{t("reorder.from")}:</span>
                       <select
                         className={`${inputClass} py-1.5 text-xs`}
-                        value={activePastOrder._id}
+                        value={selectedOrder?._id ?? ""}
                         onChange={(e) => setSelectedOrderId(e.target.value)}
                       >
+                        <option value="">{t("reorder.all")}</option>
                         {pastOrders.map((o) => (
                           <option key={o._id} value={o._id}>
                             {formatOrderNo(o)} · {date(o.createdAt)} · {orderItems(o).map((i) => i.clothType).join(", ")}
@@ -561,23 +553,25 @@ export function NewOrderModal({
                     </label>
                   )}
 
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {activePastItems.map((pastItem, idx) => {
-                      const key = sourceKey(activePastOrder._id, idx);
-                      const checked = items.some((d) => d.sourceKey === key);
-                      const mCount = Object.keys(pastItem.measurements ?? {}).length;
+                  <div className="grid max-h-80 gap-2 overflow-y-auto p-0.5 sm:grid-cols-2">
+                    {pastItems.map((past) => {
+                      const { item: pastItem, order: pastOrder } = past;
+                      const checked = isPicked(past);
+                      const measured = Object.entries(pastItem.measurements ?? {})
+                        .map(([label, value]) => `${label} ${measurementValue(value, t)}`)
+                        .join(", ");
                       const detailParts = [
                         pastItem.fabric,
                         pastItem.color,
-                        mCount > 0 ? t("reorder.measurementsCount", { n: num(mCount) }) : "",
+                        pastItem.styleNotes,
                       ].filter(Boolean);
                       return (
                         <button
-                          key={key}
+                          key={past.keys[0]}
                           type="button"
                           role="checkbox"
                           aria-checked={checked}
-                          onClick={() => togglePastItem(activePastOrder, idx)}
+                          onClick={() => (checked ? removePastItems([past]) : addPastItems([past]))}
                           className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                             checked
                               ? "border-teal bg-white shadow-sm ring-1 ring-teal/30"
@@ -607,6 +601,12 @@ export function NewOrderModal({
                             </span>
                             {detailParts.length > 0 && (
                               <span className="mt-0.5 block truncate text-xs text-ink/50">{detailParts.join(" · ")}</span>
+                            )}
+                            {measured && <span className="mt-0.5 line-clamp-2 text-xs text-ink/50">{measured}</span>}
+                            {!selectedOrder && (
+                              <span className="mt-0.5 block truncate text-[11px] text-ink/40">
+                                {formatOrderNo(pastOrder)} · {date(pastOrder.createdAt)}
+                              </span>
                             )}
                           </span>
                         </button>

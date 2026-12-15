@@ -211,6 +211,50 @@ export function orderItems(order: Order): OrderItem[] {
   return [{ clothType: order.clothType ?? "—", price: order.amount ?? 0, quantity: 1, measurements: order.measurements ?? {} }];
 }
 
+/** Same labels and values, whatever their order or whether numbers came back as text. */
+const measurementsKey = (m: Measurements = {}) =>
+  JSON.stringify(Object.entries(m).map(([label, value]) => [label, String(value)]).sort());
+
+export const sameMeasurements = (a?: Measurements, b?: Measurements) => measurementsKey(a) === measurementsKey(b);
+
+export interface PastItem {
+  order: Order;
+  item: OrderItem;
+  /** `<orderId>:<index>` of every past item this stands for, its own first. */
+  keys: string[];
+}
+
+export function pastItemsOf(order: Order): PastItem[] {
+  return orderItems(order).map((item, idx) => ({ order, item, keys: [`${order._id}:${idx}`] }));
+}
+
+/**
+ * Every different item across past orders (newest first). Items repeat only when
+ * garment, fabric, color, style and measurements all match; the newest copy is
+ * kept, so its price is the latest one.
+ */
+export function distinctPastItems(orders: Order[]): PastItem[] {
+  const byLook = new Map<string, PastItem>();
+  const text = (value?: string) => (value ?? "").trim().toLowerCase();
+  for (const past of orders.flatMap(pastItemsOf)) {
+    const { item } = past;
+    const look = JSON.stringify([
+      text(item.clothType),
+      item.fabricSource ?? "",
+      text(item.fabric),
+      text(item.color),
+      text(item.colorHex),
+      text(item.styleNotes),
+      item.measurementType ?? "taken",
+      measurementsKey(item.measurements),
+    ]);
+    const seen = byLook.get(look);
+    if (seen) seen.keys.push(...past.keys);
+    else byLook.set(look, past);
+  }
+  return [...byLook.values()];
+}
+
 export function payable(order: Order) {
   return Math.max((order.amount ?? 0) - (order.discount ?? 0), 0);
 }
