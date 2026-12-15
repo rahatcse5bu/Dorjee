@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound, Zap } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound, Zap } from "lucide-react";
 import { ItemFabricDetails, MeasurementTypeTag, PriceBreakdown } from "../../../../components/orders/OrderBits";
 import { OrderQr, trackUrl } from "../../../../components/orders/OrderQr";
-import { ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
+import { DORJEE_URL, ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
 import { apiRequest } from "../../../../lib/api";
@@ -44,7 +44,11 @@ export default function PrintMemoPage() {
   const { t, money, date, num, lang } = useI18n();
   const { token, shopId } = useSession();
   const { can } = usePermissions();
-  const showCustomerCopy = can("payments");
+  const canSeeAmounts = can("payments");
+  // What the user unticked; everything prints by default. Items are by position in the order.
+  const [skipCustomerCopy, setSkipCustomerCopy] = useState(false);
+  const [skippedItems, setSkippedItems] = useState<number[]>([]);
+  const showCustomerCopy = canSeeAmounts && !skipCustomerCopy;
   const [order, setOrder] = useState<Order | null>(null);
   // Public status page for the QR on the customer copy (only for staff who may see amounts).
   const [trackLink, setTrackLink] = useState<string | null>(null);
@@ -111,7 +115,7 @@ export default function PrintMemoPage() {
         setOrder(loaded);
         setCustomer(customerResult);
         setShop(shopResult);
-        if (showCustomerCopy) {
+        if (canSeeAmounts) {
           apiRequest<{ token: string }>(`/shops/${shopId}/orders/${orderId}/track-link`, { method: "POST" }, token)
             .then(({ token: code }) => setTrackLink(trackUrl(code)))
             .catch(() => setTrackLink(null)); // The memo prints without a QR rather than failing.
@@ -135,6 +139,8 @@ export default function PrintMemoPage() {
   }
 
   const items = orderItems(order);
+  const slips = items.map((item, index) => ({ item, index })).filter(({ index }) => !skippedItems.includes(index));
+  const nothingToPrint = !showCustomerCopy && slips.length === 0;
   const split = orderPriceTotals(items);
   const due = dueAmount(order);
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
@@ -247,6 +253,13 @@ export default function PrintMemoPage() {
     </div>
   );
 
+  // On both copies, since they are cut apart.
+  const madeWith = (
+    <p className="py-1 text-center text-[10px] text-ink/60">
+      {t("memo.madeWith")} · <span className="font-semibold text-teal">{DORJEE_URL}</span>
+    </p>
+  );
+
   const cutLine = (
     <div className="relative my-2 flex items-center gap-2 text-[9px] uppercase tracking-widest text-ink/35">
       <Scissors className="h-3.5 w-3.5 -rotate-90" />
@@ -254,6 +267,24 @@ export default function PrintMemoPage() {
       <span>{t("memo.cutHere")}</span>
       <span className="w-6 border-t-2 border-dashed border-ink/25" />
     </div>
+  );
+
+  const printChoice = (key: string, label: string, on: boolean, toggle: () => void) => (
+    <button
+      key={key}
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      onClick={toggle}
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+        on ? "border-teal bg-teal/[0.08] text-teal" : "border-ink/15 bg-white text-ink/55 hover:border-ink/25 hover:text-ink"
+      }`}
+    >
+      <span className={`flex h-4 w-4 items-center justify-center rounded border ${on ? "border-teal bg-teal text-white" : "border-ink/25 bg-white"}`}>
+        {on && <Check className="h-3 w-3" strokeWidth={3} />}
+      </span>
+      {label}
+    </button>
   );
 
   const toolbar = (
@@ -279,11 +310,56 @@ export default function PrintMemoPage() {
             </button>
           ))}
         </div>
-        <button type="button" className={btnPrimary} onClick={() => window.print()}>
+        <button type="button" className={btnPrimary} disabled={nothingToPrint} onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
           {t("common.print")}
         </button>
       </div>
+
+      {items.length > 1 && (
+        <div className="w-full rounded-xl border border-ink/10 bg-white p-3">
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+            <p className="font-semibold text-ink">{t("memo.choose")}</p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="font-semibold text-teal hover:underline"
+                onClick={() => {
+                  setSkipCustomerCopy(false);
+                  setSkippedItems([]);
+                }}
+              >
+                {t("reorder.selectAll")}
+              </button>
+              <span className="text-ink/25">·</span>
+              <button
+                type="button"
+                className="font-semibold text-ink/55 hover:text-coral"
+                onClick={() => {
+                  setSkipCustomerCopy(true);
+                  setSkippedItems(items.map((_, index) => index));
+                }}
+              >
+                {t("reorder.clear")}
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {canSeeAmounts &&
+              printChoice("customer", t("memo.customerCopy"), showCustomerCopy, () => setSkipCustomerCopy(!skipCustomerCopy))}
+            {items.map((item, index) => {
+              const skipped = skippedItems.includes(index);
+              return printChoice(
+                String(index),
+                `${num(index + 1)}. ${[item.clothType, item.color].filter(Boolean).join(" · ")}`,
+                !skipped,
+                () => setSkippedItems(skipped ? skippedItems.filter((i) => i !== index) : [...skippedItems, index]),
+              );
+            })}
+          </div>
+          {canSeeAmounts && <p className="mt-2 text-[11px] text-ink/50">{t("memo.chooseHint")}</p>}
+        </div>
+      )}
     </div>
   );
 
@@ -300,7 +376,7 @@ export default function PrintMemoPage() {
             className="bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none print:ring-0"
             style={{ width: paper, padding: "4mm" }}
           >
-            <ReceiptMemo order={order} customer={customer} shop={shop} width={paper} showCustomerCopy={showCustomerCopy} trackLink={trackLink} />
+            <ReceiptMemo order={order} customer={customer} shop={shop} width={paper} slips={slips.map(({ item }) => item)} showCustomerCopy={showCustomerCopy} trackLink={trackLink} />
           </div>
         </div>
       </div>
@@ -437,21 +513,23 @@ export default function PrintMemoPage() {
                 </p>
                 <p className="min-w-[150px] border-t border-ink/40 pt-1 text-center text-ink/60">{t("memo.signature")}</p>
               </div>
+              {madeWith}
             </section>
 
-            {cutLine}
+            {slips.length > 0 && cutLine}
           </>
         )}
 
         {/* Workshop copy: one cuttable slip per item, measurements only */}
+        {slips.length > 0 && (
         <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink/10 print:shadow-none">
           <div className="px-3 pt-2">
-            {items.map((item, index) => {
+            {slips.map(({ item, index }, position) => {
               const accent = ACCENTS[index % ACCENTS.length];
               const measurements = Object.entries(item.measurements ?? {});
               return (
                 <div key={index}>
-                  {index > 0 && cutLine}
+                  {position > 0 && cutLine}
                   <div className={`memo-slip overflow-hidden rounded-lg ring-1 ${accent.ring}`}>
                     {/* One header row: what to make, for which order and customer, by when. */}
                     <div className={`flex items-center gap-2 px-2 py-1 ${accent.soft}`}>
@@ -508,8 +586,9 @@ export default function PrintMemoPage() {
 
           {notes}
 
-          <div className="h-2" />
+          {madeWith}
         </section>
+        )}
         </div>
       </div>
     </div>

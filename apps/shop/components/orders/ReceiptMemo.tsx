@@ -8,6 +8,9 @@ import { Customer, dueAmount, formatOrderNo, Order, OrderItem, orderItems, order
 
 export type ReceiptWidth = "80mm" | "58mm";
 
+/** Dorjee's web address, printed at the foot of every memo. */
+export const DORJEE_URL = "https://dorjee.shop";
+
 /** Printable width of each roll: 80 mm paper prints 72 mm, 58 mm paper prints 48 mm. */
 export const RECEIPT_PRINT_WIDTH_MM: Record<ReceiptWidth, number> = { "80mm": 72, "58mm": 48 };
 
@@ -27,6 +30,7 @@ export function ReceiptMemo({
   customer,
   shop,
   width,
+  slips,
   showCustomerCopy,
   trackLink,
 }: {
@@ -34,6 +38,8 @@ export function ReceiptMemo({
   customer: Customer | null;
   shop: Shop;
   width: ReceiptWidth;
+  /** Items to print a workshop slip for; the customer copy always lists every item. */
+  slips: OrderItem[];
   showCustomerCopy: boolean;
   /** Public order-status page; shown as a QR on the customer copy. */
   trackLink?: string | null;
@@ -55,6 +61,13 @@ export function ReceiptMemo({
       <span className={spaced("tracking-widest")}>{t("memo.cutHere")}</span>
       <span className="w-3 border-t border-dashed border-black" />
     </p>
+  );
+  // On both copies, since they are cut apart.
+  const madeWith = (
+    <div className="mt-2 text-center text-[0.8em]">
+      <p className={`text-black ${spaced("tracking-widest")}`}>{t("memo.madeWith")}</p>
+      <p className="font-bold text-black">{DORJEE_URL}</p>
+    </div>
   );
   const row = (label: ReactNode, value: ReactNode, strong = false) => (
     <div className={`flex justify-between gap-2 ${strong ? "font-bold" : ""}`}>
@@ -184,19 +197,22 @@ export function ReceiptMemo({
           )}
           <p className="mt-2 text-center text-[0.85em] text-black">{t("memo.thanks")}</p>
           <p className="mx-auto mt-5 w-3/4 border-t border-black pt-0.5 text-center text-[0.85em] text-black">{t("memo.signature")}</p>
+          {madeWith}
 
-          {cut}
+          {slips.length > 0 && cut}
         </>
       )}
 
+      {slips.length > 0 && (
+      <>
       {heading("memo.tailorCopy")}
-      {items.map((item, index) => {
+      {slips.map((item, index) => {
         const measurements = Object.entries(item.measurements ?? {});
         return (
           <div key={index}>
             {index > 0 && cut}
             <div className="mb-1.5 border border-black p-1.5">
-              <p className="mb-0.5 flex justify-between gap-1 border-b border-dashed border-black pb-0.5 text-[0.8em]">
+              <p className="mb-0.5 flex justify-between gap-1 border-b border-dashed border-black pb-0.5 text-[0.8em] text-black">
                 <span className={spaced("tracking-wider")}>{t("memo.tailorCopy")}</span>
                 <span className="font-bold">
                   {t("memo.orderNo")} {formatOrderNo(order)}
@@ -238,7 +254,9 @@ export function ReceiptMemo({
           <span className="font-bold">{t("common.notes")}:</span> {order.notes}
         </p>
       )}
-      <p className={`mt-2 text-center text-[0.8em] text-black ${spaced("tracking-widest")}`}>{t("memo.madeWith")}</p>
+      {madeWith}
+      </>
+      )}
     </div>
   );
 }
