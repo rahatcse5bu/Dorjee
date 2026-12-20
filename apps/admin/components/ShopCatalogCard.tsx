@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle, Loader2, Plus, Ruler, Save, Scissors, ToggleRight, Trash2, X } from "lucide-react";
+import { AlertCircle, CheckCircle, GripVertical, Loader2, Plus, Ruler, Save, Scissors, ToggleRight, Trash2, X } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { getAdminToken } from "../lib/auth";
+import { moveItem, useReorder } from "../lib/reorder";
 
 interface Catalog {
   clothTypes?: string[];
@@ -40,6 +41,9 @@ export default function ShopCatalogCard({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const { drag, grip } = useReorder((name, from, to) =>
+    edit((list) => list.map((g) => (g.name === name ? { ...g, measurements: moveItem(g.measurements, from, to) } : g))),
+  );
 
   useEffect(() => {
     apiRequest<Catalog>(`/shops/${shopId}/catalog`, {}, getAdminToken() ?? undefined)
@@ -154,6 +158,7 @@ export default function ShopCatalogCard({
             <p className="text-xs text-slate-500">
               The shop sees these on its Cloth types page and in the order form. Click a measurement&apos;s icon to switch it
               between a number (<Ruler className="inline h-3 w-3" />) and a yes/no answer (<ToggleRight className="inline h-3 w-3" />).
+              Drag a measurement by its grip (<GripVertical className="inline h-3 w-3" />) to change the order the shop&apos;s forms show.
             </p>
             <div className="flex gap-2">
               <input
@@ -200,18 +205,36 @@ export default function ShopCatalogCard({
                   )}
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div data-reorder-list className="mt-2.5 flex flex-wrap gap-1.5">
                   {garment.measurements.length === 0 && <p className="text-xs text-amber-700">No measurements yet.</p>}
-                  {garment.measurements.map((label) => {
+                  {garment.measurements.map((label, i) => {
                     const yesNo = booleans.includes(label);
                     const Icon = yesNo ? ToggleRight : Ruler;
+                    const moving = drag?.list === garment.name ? drag : null;
+                    // A bar on the side where the dragged measurement will land.
+                    const landing =
+                      moving && moving.over === i && moving.from !== i
+                        ? moving.from < i ? "shadow-[3px_0_0_0_#0284c7]" : "shadow-[-3px_0_0_0_#0284c7]"
+                        : "";
                     return (
                       <span
                         key={label}
+                        data-reorder-index={i}
                         className={`inline-flex items-center gap-1 rounded-md border px-1 py-0.5 text-xs font-medium text-slate-700 ${
                           yesNo ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-slate-50"
-                        }`}
+                        } ${moving?.from === i ? "opacity-40" : ""} ${landing}`}
                       >
+                        {canEdit && garment.measurements.length > 1 && (
+                          <button
+                            type="button"
+                            {...grip(garment.name, i, garment.measurements.length)}
+                            aria-label={`Move ${label}: drag, or use the arrow keys`}
+                            title="Drag to reorder (or use the arrow keys)"
+                            className="-mr-1 cursor-grab touch-none rounded p-0.5 text-slate-300 hover:text-slate-500 active:cursor-grabbing"
+                          >
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         {canEdit ? (
                           <button
                             type="button"

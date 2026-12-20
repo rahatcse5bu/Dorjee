@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Plus, Ruler, Save, Scissors, ToggleRight, Trash2, X } from "lucide-react";
+import { GripVertical, Plus, Ruler, Save, Scissors, ToggleRight, Trash2, X } from "lucide-react";
 import { useToast } from "../../components/Toast";
 import { Alert, btnIcon, btnPrimary, cardClass, EmptyState, inputClass, PageHeader, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { Catalog, labelsForType, normalizeCatalog } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
+import { moveItem, useReorder } from "../../lib/reorder";
 import { errorMessage, useSession } from "../../lib/session";
 
 const SUGGESTED_EN = ["Shirt", "Pant", "Panjabi", "Pajama", "Salwar", "Kameez", "Blouse", "Coat"];
@@ -42,6 +43,9 @@ export default function ClothTypesPage() {
   const [draftKinds, setDraftKinds] = useState<Record<string, Kind>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { drag, grip } = useReorder((name, from, to) =>
+    setGarments((prev) => prev.map((g) => (g.name === name ? { ...g, measurements: moveItem(g.measurements, from, to) } : g))),
+  );
 
   useEffect(() => {
     void (async () => {
@@ -174,6 +178,10 @@ export default function ClothTypesPage() {
               <ToggleRight className="mt-px h-3.5 w-3.5 shrink-0 text-amber-600" />
               {t("clothTypes.kindHint")}
             </p>
+            <p className="flex items-start gap-1.5 text-xs text-ink/55">
+              <GripVertical className="mt-px h-3.5 w-3.5 shrink-0 text-ink/40" />
+              {t("clothTypes.orderHint")}
+            </p>
             {typeSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {typeSuggestions.map((s) => (
@@ -230,21 +238,39 @@ export default function ClothTypesPage() {
                     )}
                   </div>
 
-                  {/* This garment's own measurement names */}
-                  <div className="mt-4 flex flex-wrap gap-1.5">
+                  {/* This garment's own measurement names, in the order forms show them */}
+                  <div data-reorder-list className="mt-4 flex flex-wrap gap-1.5">
                     {garment.measurements.length === 0 ? (
                       <p className="text-sm text-amber-700">{t("clothTypes.noMeasurementsYet")}</p>
                     ) : (
-                      garment.measurements.map((label) => {
+                      garment.measurements.map((label, i) => {
                         const yesNo = isBool(label);
                         const KindIcon = yesNo ? ToggleRight : Ruler;
+                        const moving = drag?.list === garment.name ? drag : null;
+                        // A bar on the side where the dragged measurement will land.
+                        const landing =
+                          moving && moving.over === i && moving.from !== i
+                            ? moving.from < i ? "shadow-[3px_0_0_0_#177e89]" : "shadow-[-3px_0_0_0_#177e89]"
+                            : "";
                         return (
                         <span
                           key={label}
+                          data-reorder-index={i}
                           className={`inline-flex items-center gap-1 rounded-lg border py-1 pl-1 pr-1 text-sm font-medium text-ink ${
                             yesNo ? "border-amber-300 bg-amber-50" : "border-teal/30 bg-teal/[0.07]"
-                          }`}
+                          } ${moving?.from === i ? "opacity-40" : ""} ${landing}`}
                         >
+                          {canEdit && garment.measurements.length > 1 && (
+                            <button
+                              type="button"
+                              {...grip(garment.name, i, garment.measurements.length)}
+                              aria-label={t("clothTypes.move", { label })}
+                              title={t("clothTypes.move", { label })}
+                              className="-mr-1 inline-flex h-6 w-5 cursor-grab touch-none items-center justify-center rounded-md text-ink/30 hover:text-ink/60 active:cursor-grabbing"
+                            >
+                              <GripVertical className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {canEdit ? (
                             <button
                               type="button"
