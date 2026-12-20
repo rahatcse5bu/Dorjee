@@ -14,7 +14,9 @@ const GROUPS = [
       { key: "reports", label: "Statistics", hint: "Statistics page and dashboard money totals" },
       { key: "staff", label: "Staff", hint: "Staff page; existing staff can still sign in" },
       { key: "customerApp", label: "Customer app", hint: "New app connections and ordering from the app" },
-      { key: "messages", label: "WhatsApp & SMS messages", hint: "Message buttons on orders" },
+      { key: "messages", label: "Customer messages", hint: "Message buttons on orders" },
+      { key: "whatsapp", label: "WhatsApp", hint: "Opens WhatsApp with the message filled in", parent: "messages" },
+      { key: "sms", label: "SMS from the phone", hint: "Opens the phone's SMS app with the message filled in", parent: "messages" },
     ],
   },
   {
@@ -125,11 +127,13 @@ export default function ShopFeaturesCard({
               <span className="w-11 text-center leading-tight">On in shop</span>
             </div>
             <ul className="divide-y divide-slate-100">
-              {group.items.map(({ key, label, hint }) => {
+              {group.items.map((item) => {
+                const { key, label, hint } = item;
                 const allowed = adminFeatures[key] !== false;
                 const shopOn = features[key] !== false;
+                const parent = "parent" in item ? item.parent : null;
                 return (
-                  <li key={key} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 py-2">
+                  <li key={key} className={`grid grid-cols-[1fr_auto_auto] items-center gap-x-6 py-2 ${parent ? "pl-5" : ""}`}>
                     <div className="min-w-0">
                       <p className={`text-sm font-medium ${allowed && shopOn ? "text-slate-800" : "text-slate-400"}`}>{label}</p>
                       <p className="text-xs text-slate-400">{hint}</p>

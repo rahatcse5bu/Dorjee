@@ -66,11 +66,15 @@ export function FeaturesCard({ canEdit }: { canEdit: boolean }) {
           <div key={group.title} className="mt-4">
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink/45">{t(group.title)}</p>
             <ul className="divide-y divide-ink/[0.06]">
-              {group.items.map(({ key, label, hint }) => {
+              {group.items.map((item) => {
+                const { key, label, hint } = item;
                 const byDorjee = locked[key] === false;
                 const on = !byDorjee && own[key] !== false;
+                // A channel under a switched-off feature can't be used, so its switch rests.
+                const parent = "parent" in item ? (item.parent as Feature) : null;
+                const parentOff = !!parent && (locked[parent] === false || own[parent] === false);
                 return (
-                  <li key={key} className="flex items-center justify-between gap-4 py-2.5">
+                  <li key={key} className={`flex items-center justify-between gap-4 py-2.5 ${parent ? "pl-5" : ""}`}>
                     <div className="min-w-0">
                       <p className={`text-sm font-medium ${on ? "text-ink" : "text-ink/55"}`}>{t(label).replace(" (৳)", "")}</p>
                       <p className="text-xs text-ink/50">
@@ -89,7 +93,7 @@ export function FeaturesCard({ canEdit }: { canEdit: boolean }) {
                       role="switch"
                       aria-checked={on}
                       aria-label={t(label)}
-                      disabled={!canEdit || byDorjee || saving !== null}
+                      disabled={!canEdit || byDorjee || parentOff || saving !== null}
                       onClick={() => void toggle(key)}
                       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                         on ? "bg-teal" : "bg-ink/20"

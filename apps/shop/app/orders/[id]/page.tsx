@@ -23,7 +23,8 @@ import { AssigneeSelect } from "../../../components/orders/AssigneeSelect";
 import { MeasurementValue } from "../../../components/orders/MeasurementField";
 import { NewOrderModal } from "../../../components/orders/NewOrderModal";
 import { DeliveryLabel, FromCustomerBadge, ItemFabricDetails, MeasurementTypeTag, PriceBreakdown, PriorityToggle, UrgentBadge } from "../../../components/orders/OrderBits";
-import { WhatsAppDialog, WhatsAppIcon } from "../../../components/orders/WhatsAppDialog";
+import { MessageIcon, WhatsAppDialog } from "../../../components/orders/WhatsAppDialog";
+import { messageChannel } from "../../../lib/features";
 import { useToast } from "../../../components/Toast";
 import {
   Alert,
@@ -73,6 +74,7 @@ export default function OrderDetailPage() {
   const { t, money, date, num, lang } = useI18n();
   const { token, shopId } = useSession();
   const { can, on } = usePermissions();
+  const channel = messageChannel(on);
   // Orders: view can change status only; manage edits everything else.
   const canEdit = can("orders", "manage");
   const canSeeAmounts = can("payments");
@@ -351,10 +353,10 @@ export default function OrderDetailPage() {
             <p className="mt-1 text-sm shop-quiet">{t("order.created", { date: date(order.createdAt) })}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {on("messages") && (
+            {channel && (
               <button type="button" className={`${btnSecondary} text-[#128C7E]`} onClick={() => setWhatsAppOpen(true)}>
-                <WhatsAppIcon />
-                {t("wa.button")}
+                <MessageIcon channel={channel} />
+                {t(channel === "whatsapp" ? "wa.button" : "wa.smsButton")}
               </button>
             )}
             <Link href={`/orders/${order._id}/print`} target="_blank" className={btnSecondary}>

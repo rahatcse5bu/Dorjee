@@ -30,6 +30,11 @@ export function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) 
   );
 }
 
+/** The icon of the shop's message button: WhatsApp's, or a speech bubble for SMS. */
+export function MessageIcon({ channel, className = "h-4 w-4" }: { channel: "whatsapp" | "sms"; className?: string }) {
+  return channel === "whatsapp" ? <WhatsAppIcon className={className} /> : <MessageSquareText className={className} />;
+}
+
 /**
  * Opens WhatsApp with a ready-made message to the order's customer. The text
  * follows the app language and stays editable; amounts only appear for staff
@@ -49,7 +54,8 @@ export function WhatsAppDialog({
   const { t, money, date, num } = useI18n();
   const toast = useToast();
   const { token, shopId } = useSession();
-  const canSeeAmounts = usePermissions().can("payments");
+  const { can, on } = usePermissions();
+  const canSeeAmounts = can("payments");
   const [shop, setShop] = useState<ShopMessagingInfo | null>(null);
   const [link, setLink] = useState("");
   const [template, setTemplate] = useState<Template>(() => suggested(order));
@@ -110,7 +116,7 @@ export function WhatsAppDialog({
             <Copy className="h-4 w-4" />
             {t("wa.copy")}
           </button>
-          {phone ? (
+          {phone && on("sms") ? (
             <a
               href={smsLink(phone, text)}
               onClick={onClose}
@@ -120,7 +126,7 @@ export function WhatsAppDialog({
               {t("wa.sms")}
             </a>
           ) : null}
-          {phone ? (
+          {phone && on("whatsapp") ? (
             <a
               href={whatsappLink(phone, text)}
               target="_blank"

@@ -13,6 +13,8 @@ export const FEATURE_GROUPS = [
       { key: "staff", label: "nav.staff", hint: "features.hint.staff" },
       { key: "customerApp", label: "features.customerApp", hint: "features.hint.customerApp" },
       { key: "messages", label: "features.messages", hint: "features.hint.messages" },
+      { key: "whatsapp", label: "wa.button", hint: "features.hint.whatsapp", parent: "messages" },
+      { key: "sms", label: "features.sms", hint: "features.hint.sms", parent: "messages" },
     ],
   },
   {
@@ -31,9 +33,15 @@ export const FEATURE_GROUPS = [
       { key: "orderSaveToProfile", label: "features.orderSaveToProfile", hint: "features.hint.orderSaveToProfile" },
     ],
   },
-] as const satisfies ReadonlyArray<{ title: TranslationKey; items: ReadonlyArray<{ key: string; label: TranslationKey; hint: TranslationKey }> }>;
+] as const satisfies ReadonlyArray<{ title: TranslationKey; items: ReadonlyArray<{ key: string; label: TranslationKey; hint: TranslationKey; parent?: string }> }>;
 
 export type Feature = (typeof FEATURE_GROUPS)[number]["items"][number]["key"];
 export const FEATURES: Feature[] = FEATURE_GROUPS.flatMap((g) => g.items.map((i) => i.key));
+/** Which way the shop messages customers: WhatsApp when it's on, else SMS; null when both or messages are off. */
+export function messageChannel(on: (feature: Feature) => boolean): "whatsapp" | "sms" | null {
+  if (!on("messages")) return null;
+  return on("whatsapp") ? "whatsapp" : on("sms") ? "sms" : null;
+}
+
 /** Only what is off is stored: { orderDiscount: false }. */
 export type FeatureSwitches = Partial<Record<Feature, boolean>>;

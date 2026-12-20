@@ -10,6 +10,8 @@ export const FEATURES = [
   "staff",
   "customerApp",
   "messages",
+  "whatsapp",
+  "sms",
   // New-order form fields
   "orderPriority",
   "orderDeliveryDate",

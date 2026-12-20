@@ -8,7 +8,8 @@ import { NEW_ORDER_EVENT } from "../../components/BottomNav";
 import { NewOrderModal } from "../../components/orders/NewOrderModal";
 import { AssigneeSelect } from "../../components/orders/AssigneeSelect";
 import { DeliveryLabel, FromCustomerBadge, StatusSelect, UrgentBadge } from "../../components/orders/OrderBits";
-import { WhatsAppDialog, WhatsAppIcon } from "../../components/orders/WhatsAppDialog";
+import { MessageIcon, WhatsAppDialog } from "../../components/orders/WhatsAppDialog";
+import { messageChannel } from "../../lib/features";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, EmptyState, inputClass, PageHeader, Skeleton, StatusBadge } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
@@ -36,6 +37,7 @@ export default function OrdersPage() {
   const { t, money, num } = useI18n();
   const { user, token, shopId } = useSession();
   const { can, on } = usePermissions();
+  const channel = messageChannel(on);
   const canCreate = can("orders", "manage");
   const canSeeAmounts = can("payments");
 
@@ -341,7 +343,7 @@ export default function OrdersPage() {
                                 <RotateCcw className="h-4 w-4" />
                               </button>
                             )}
-                            {on("messages") && customer?.phone && (
+                            {channel && customer?.phone && (
                               <button
                                 type="button"
                                 onClick={() => setWhatsAppFor(order)}
@@ -349,7 +351,7 @@ export default function OrdersPage() {
                                 aria-label={`${t("wa.title")}: ${formatOrderNo(order)}`}
                                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#128C7E] transition hover:bg-[#25D366]/10"
                               >
-                                <WhatsAppIcon />
+                                <MessageIcon channel={channel} />
                               </button>
                             )}
                             <ChevronRight className="h-4 w-4 text-ink/30" />
@@ -411,14 +413,14 @@ export default function OrdersPage() {
                         <RotateCcw className="h-4 w-4" />
                       </button>
                     )}
-                    {on("messages") && customer?.phone && (
+                    {channel && customer?.phone && (
                       <button
                         type="button"
                         onClick={() => setWhatsAppFor(order)}
                         aria-label={`${t("wa.title")}: ${formatOrderNo(order)}`}
                         className="flex w-12 shrink-0 items-center justify-center border-l border-ink/[0.06] text-[#128C7E] active:bg-[#25D366]/10"
                       >
-                        <WhatsAppIcon className="h-5 w-5" />
+                        <MessageIcon channel={channel} className="h-5 w-5" />
                       </button>
                     )}
                   </li>
