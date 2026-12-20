@@ -50,7 +50,7 @@ export class ShopsService {
     return this.shopModel.findById(id).lean();
   }
 
-  update(id: string, payload: Partial<CreateShopDto> & Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays" | "features">) {
+  update(id: string, payload: Partial<CreateShopDto> & Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays" | "features" | "facebookUrl" | "facebookMemo">) {
     const { messageTemplates, features, ...rest } = payload;
     const update: Record<string, unknown> = { ...rest };
     if (features) update.features = offFeatures(features);

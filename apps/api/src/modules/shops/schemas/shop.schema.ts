@@ -69,6 +69,14 @@ export class Shop {
   @Prop({ type: Number, default: 7 })
   defaultDeliveryDays!: number;
 
+  // The shop's Facebook page, and how the customer's memo shows it:
+  // "off", "link" (the address only) or "qr" (QR code and address).
+  @Prop({ trim: true })
+  facebookUrl?: string;
+
+  @Prop({ default: "off" })
+  facebookMemo!: string;
+
   // Features switched off, see shops/features.ts: { reports: false, orderDiscount: false }.
   // The shop's own choice, and Dorjee's (which the shop can't undo). Missing means on.
   @Prop({ type: Object, default: {} })

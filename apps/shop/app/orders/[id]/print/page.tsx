@@ -6,7 +6,7 @@ import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound, Zap } from "lucide-react";
 import { ItemFabricDetails, MeasurementTypeTag, PriceBreakdown } from "../../../../components/orders/OrderBits";
 import { OrderQr, trackUrl } from "../../../../components/orders/OrderQr";
-import { DORJEE_URL, ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
+import { DORJEE_URL, FacebookIcon, FacebookMemo, facebookOnMemo, ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
 import { apiRequest } from "../../../../lib/api";
@@ -21,6 +21,8 @@ interface Shop {
   phone?: string;
   ownerPhone?: string;
   address?: string;
+  facebookUrl?: string;
+  facebookMemo?: FacebookMemo;
 }
 
 type Paper = "a4" | ReceiptWidth;
@@ -144,6 +146,7 @@ export default function PrintMemoPage() {
   const split = orderPriceTotals(items);
   const due = dueAmount(order);
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
+  const facebook = facebookOnMemo(shop);
 
   /** The coloured band across the top of each copy. */
   // Customer copy: a solid teal band. Workshop copy: the same teal as a light
@@ -511,6 +514,18 @@ export default function PrintMemoPage() {
                   <Scissors className="h-3.5 w-3.5 text-teal" />
                   {t("memo.thanks")}
                 </p>
+                {facebook && (
+                  <div className="flex items-center gap-2">
+                    {facebook.qr && <OrderQr url={facebook.url} size="16mm" className="rounded bg-white p-0.5" />}
+                    <div className="max-w-[48mm]">
+                      <p className="flex items-center gap-1 font-semibold text-[#1877F2]">
+                        <FacebookIcon className="h-3.5 w-3.5" />
+                        {t("memo.facebook")}
+                      </p>
+                      <p className="break-all text-ink/70">{facebook.label}</p>
+                    </div>
+                  </div>
+                )}
                 <p className="min-w-[150px] border-t border-ink/40 pt-1 text-center text-ink/60">{t("memo.signature")}</p>
               </div>
               {madeWith}

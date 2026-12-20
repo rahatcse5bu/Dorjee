@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsEmail, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, Matches, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
 
 /** Customer message wording; an empty string goes back to the default text. */
 export class MessageTemplatesDto {
@@ -61,6 +61,17 @@ export class UpdateShopDto {
   @Min(0)
   @Max(365)
   defaultDeliveryDays?: number;
+
+  // The shop's Facebook page; an empty string removes it.
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  @Matches(/^(https?:\/\/\S+)?$/i, { message: "The Facebook link must start with https://" })
+  facebookUrl?: string;
+
+  @IsOptional()
+  @IsIn(["off", "link", "qr"])
+  facebookMemo?: "off" | "link" | "qr";
 
   @IsOptional()
   @ValidateNested()

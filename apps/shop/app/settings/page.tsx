@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { CalendarClock, Mail, MapPin, Phone, Save, Settings2, Store, User } from "lucide-react";
 import { FeaturesCard } from "../../components/FeaturesCard";
+import { FacebookIcon, FacebookMemo } from "../../components/orders/ReceiptMemo";
 import { MessageTemplatesCard } from "../../components/MessageTemplatesCard";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, inputClass, PageHeader, Skeleton } from "../../components/ui";
@@ -20,9 +21,22 @@ interface ShopProfile {
   email?: string;
   address?: string;
   defaultDeliveryDays: string;
+  facebookUrl: string;
+  facebookMemo: FacebookMemo;
 }
 
-const emptyShop: ShopProfile = { name: "", ownerName: "", phone: "", ownerPhone: "", email: "", address: "", defaultDeliveryDays: "7" };
+const emptyShop: ShopProfile = {
+  name: "",
+  ownerName: "",
+  phone: "",
+  ownerPhone: "",
+  email: "",
+  address: "",
+  defaultDeliveryDays: "7",
+  facebookUrl: "",
+  facebookMemo: "off",
+};
+const FACEBOOK_MEMO: FacebookMemo[] = ["off", "link", "qr"];
 
 export default function SettingsPage() {
   const { t } = useI18n();
@@ -37,7 +51,9 @@ export default function SettingsPage() {
   useEffect(() => {
     void (async () => {
       try {
-        const result = await apiRequest<Omit<ShopProfile, "defaultDeliveryDays"> & { defaultDeliveryDays?: number }>(`/shops/${shopId}`, {}, token);
+        const result = await apiRequest<
+          Omit<ShopProfile, "defaultDeliveryDays" | "facebookUrl" | "facebookMemo"> & { defaultDeliveryDays?: number; facebookUrl?: string; facebookMemo?: FacebookMemo }
+        >(`/shops/${shopId}`, {}, token);
         const profile = {
           name: result.name ?? "",
           ownerName: result.ownerName ?? "",
@@ -46,6 +62,8 @@ export default function SettingsPage() {
           email: result.email ?? "",
           address: result.address ?? "",
           defaultDeliveryDays: String(result.defaultDeliveryDays ?? 7),
+          facebookUrl: result.facebookUrl ?? "",
+          facebookMemo: result.facebookMemo ?? "off",
         };
         setShop(profile);
         setSaved(profile);
@@ -60,10 +78,13 @@ export default function SettingsPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      const body = { ...shop, defaultDeliveryDays: Number(shop.defaultDeliveryDays) || 0 };
+      // "facebook.com/x" works too: the https:// is added for it.
+      const facebookUrl = shop.facebookUrl.trim() && !/^https?:\/\//i.test(shop.facebookUrl.trim()) ? `https://${shop.facebookUrl.trim()}` : shop.facebookUrl.trim();
+      const body = { ...shop, facebookUrl, defaultDeliveryDays: Number(shop.defaultDeliveryDays) || 0 };
       await apiRequest(`/shops/${shopId}`, { method: "PATCH", body: JSON.stringify(body) }, token);
       clearShopMessagingInfo();
-      setSaved(shop);
+      setShop({ ...shop, facebookUrl });
+      setSaved({ ...shop, facebookUrl });
       toast(t("settings.updated"));
     } catch (err) {
       toast(errorMessage(err, t("common.somethingWrong")), "error");
@@ -133,6 +154,43 @@ export default function SettingsPage() {
             onChange={(e) => setShop((p) => ({ ...p, address: e.target.value }))}
           />
         </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink/60">
+              <FacebookIcon className="h-3 w-3" />
+              {t("settings.facebook")}
+            </span>
+            <input
+              className={inputClass}
+              inputMode="url"
+              placeholder="https://facebook.com/yourshop"
+              value={shop.facebookUrl}
+              onChange={(e) => setShop((p) => ({ ...p, facebookUrl: e.target.value }))}
+            />
+            <span className="block text-xs text-ink/50">{t("settings.facebookHint")}</span>
+          </label>
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-ink/60">{t("settings.facebookMemo")}</span>
+            <div role="radiogroup" aria-label={t("settings.facebookMemo")} className="flex flex-wrap gap-1 rounded-xl border border-ink/15 bg-white p-1">
+              {FACEBOOK_MEMO.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={shop.facebookMemo === option}
+                  disabled={option !== "off" && !shop.facebookUrl.trim()}
+                  onClick={() => setShop((p) => ({ ...p, facebookMemo: option }))}
+                  className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    shop.facebookMemo === option ? "bg-teal text-white" : "text-ink/60 hover:text-ink"
+                  }`}
+                >
+                  {t(`settings.facebookMemo.${option}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
         <label className="block space-y-1.5 sm:max-w-xs">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-ink/60">

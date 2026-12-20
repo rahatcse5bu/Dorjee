@@ -14,11 +14,33 @@ export const DORJEE_URL = "https://dorjee.shop";
 /** Printable width of each roll: 80 mm paper prints 72 mm, 58 mm paper prints 48 mm. */
 export const RECEIPT_PRINT_WIDTH_MM: Record<ReceiptWidth, number> = { "80mm": 72, "58mm": 48 };
 
+/** How the customer copy shows the shop's Facebook page. */
+export type FacebookMemo = "off" | "link" | "qr";
+
 interface Shop {
   name: string;
   phone?: string;
   ownerPhone?: string;
   address?: string;
+  facebookUrl?: string;
+  facebookMemo?: FacebookMemo;
+}
+
+/** What to print for the shop's Facebook page, or null for nothing. */
+export function facebookOnMemo(shop: Shop) {
+  const url = shop.facebookUrl?.trim();
+  if (!url || !shop.facebookMemo || shop.facebookMemo === "off") return null;
+  // Short enough to read and type: facebook.com/yourshop
+  return { url, label: url.replace(/^https?:\/\/(www\.|m\.)?/i, "").replace(/\/$/, ""), qr: shop.facebookMemo === "qr" };
+}
+
+/** Facebook's "f" mark. */
+export function FacebookIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07" />
+    </svg>
+  );
 }
 
 /**
@@ -52,6 +74,7 @@ export function ReceiptMemo({
   const due = dueAmount(order);
   const narrow = width === "58mm";
   const paidInFull = due === 0 && payable(order) > 0 && order.status !== "cancelled";
+  const facebook = facebookOnMemo(shop);
 
   const rule = <div className="my-1.5 border-t border-dashed border-black" />;
   const cut = (
@@ -193,6 +216,16 @@ export function ReceiptMemo({
             <div className="mt-2 flex flex-col items-center gap-1">
               <OrderQr url={trackLink} size={narrow ? "26mm" : "30mm"} />
               <p className="text-center text-[0.9em] font-bold text-black">{t("memo.scan")}</p>
+            </div>
+          )}
+          {facebook && (
+            <div className="mt-2 flex flex-col items-center gap-0.5 text-center text-black">
+              {facebook.qr && <OrderQr url={facebook.url} size={narrow ? "22mm" : "26mm"} />}
+              <p className="flex items-center gap-1 text-[0.9em] font-bold">
+                <FacebookIcon className="h-3 w-3" />
+                {t("memo.facebook")}
+              </p>
+              <p className="break-all text-[0.85em]">{facebook.label}</p>
             </div>
           )}
           <p className="mt-2 text-center text-[0.85em] text-black">{t("memo.thanks")}</p>
