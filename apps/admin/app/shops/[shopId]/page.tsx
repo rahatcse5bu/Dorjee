@@ -22,6 +22,7 @@ import {
 import PaymentsTable, { AdminPayment, planLabel } from "../../../components/PaymentsTable";
 import RefundDialog from "../../../components/RefundDialog";
 import ShopBackupCard from "../../../components/ShopBackupCard";
+import ShopCatalogCard from "../../../components/ShopCatalogCard";
 import ShopDataTabs from "../../../components/ShopDataTabs";
 import ShopFeaturesCard, { FeatureSwitches } from "../../../components/ShopFeaturesCard";
 import SubscriptionActions, { AdminChange } from "../../../components/SubscriptionActions";
@@ -318,6 +319,15 @@ export default function ShopDetailsPage() {
           features={shop.features ?? {}}
           canEdit={role === "super_admin" || role === "admin_finance" || role === "admin_support"}
           onSaved={(saved) => setData((d) => (d ? { ...d, shop: { ...d.shop, ...saved } } : d))}
+        />
+      </div>
+
+      {/* Cloth types and measurements */}
+      <div className="mb-6">
+        <ShopCatalogCard
+          shopId={shop._id}
+          canEdit={role === "super_admin" || role === "admin_finance" || role === "admin_support"}
+          onSaved={(clothTypes) => setData((d) => (d ? { ...d, shop: { ...d.shop, clothTypes } } : d))}
         />
       </div>
 
