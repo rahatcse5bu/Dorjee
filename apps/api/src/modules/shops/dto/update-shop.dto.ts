@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { IsEmail, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
 
 /** Customer message wording; an empty string goes back to the default text. */
 export class MessageTemplatesDto {
@@ -66,4 +66,9 @@ export class UpdateShopDto {
   @ValidateNested()
   @Type(() => MessageTemplatesDto)
   messageTemplates?: MessageTemplatesDto;
+
+  // The shop's own feature switches, { feature: false } to turn one off; replaces the whole set.
+  @IsOptional()
+  @IsObject()
+  features?: Record<string, unknown>;
 }

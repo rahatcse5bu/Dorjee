@@ -1,4 +1,5 @@
-import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { ForbiddenException, HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { isFeatureOn } from "../shops/features";
 import { InjectModel } from "@nestjs/mongoose";
 import { isValidObjectId, Model } from "mongoose";
 import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
@@ -102,6 +103,8 @@ export class CustomerLimitsService {
    */
   async assertCanConnectApp(shopId: string, customer: { accountId?: string | null }, audience: "shop" | "customer" = "shop") {
     if (customer.accountId) return;
+    const shop = isValidObjectId(shopId) ? await this.shopModel.findById(shopId).select("features adminFeatures").lean() : null;
+    if (!isFeatureOn(shop, "customerApp")) throw new ForbiddenException("The customer app is turned off for this shop.");
     const { appCustomers, trial } = await this.usage(shopId);
     if (!isFull(appCustomers)) return;
     const scope = trial ? " for the free trial" : appCustomers.source === "platform" ? " for your current plan" : "";

@@ -181,7 +181,8 @@ export function ItemsEditor({
   onCatalogChange?: (catalog: Catalog) => void;
 }) {
   const { t, money } = useI18n();
-  const canAddType = usePermissions().can("catalog", "manage") && !!onCatalogChange;
+  const { can, on } = usePermissions();
+  const canAddType = can("catalog", "manage") && !!onCatalogChange;
   // The item whose "new cloth type" form is open.
   const [addingTypeFor, setAddingTypeFor] = useState<number | null>(null);
   const clothTypes = catalog.clothTypes;
@@ -283,7 +284,7 @@ export function ItemsEditor({
                   onChange={(e) => changeType(index, e.target.value)}
                 />
               </label>
-              <label className="col-span-4 sm:col-span-2">
+              <label className={on("orderQuantity") ? "col-span-4 sm:col-span-2" : "col-span-6 sm:col-span-3"}>
                 <span className="mb-1 block truncate text-[11px] font-medium text-ink/55">{t("price.making")} <span className="text-ink/35">({t("price.perPiece")})</span></span>
                 <input
                   className={inputClass}
@@ -297,6 +298,7 @@ export function ItemsEditor({
                   onChange={(e) => update(index, { making: e.target.value })}
                 />
               </label>
+              {on("orderQuantity") && (
               <label className="col-span-2 sm:col-span-1">
                 <span className="mb-1 block truncate text-[11px] font-medium text-ink/55">{t("orderForm.qty")}</span>
                 <input
@@ -309,10 +311,11 @@ export function ItemsEditor({
                   onChange={(e) => update(index, { quantity: e.target.value })}
                 />
               </label>
+              )}
             </div>
 
             {/* Fabric price: only when the shop supplies the fabric */}
-            {item.fabricSource === "customer" ? (
+            {!on("orderFabricPrice") ? null : item.fabricSource === "customer" ? (
               <p className="mt-2 text-[11px] text-ink/45">{t("price.ownFabric")}</p>
             ) : (
               <div className="mt-2 rounded-lg bg-brass/[0.06] p-2.5 ring-1 ring-inset ring-brass/15">
@@ -384,6 +387,7 @@ export function ItemsEditor({
                 {prefillHint && Object.keys(savedForType(catalog, customer, item.clothType)).length > 0 && <span className="text-[11px] font-medium text-teal">{t("orderForm.prefilled")}</span>}
               </div>
               {/* Where the measurements came from: the body, or a garment the customer brought. */}
+              {on("orderMeasurementType") && (
               <div className="mb-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("mtype.label")}>
                 {(["taken", "ready"] as const).map((type) => {
                   const on = item.measurementType === type;
@@ -408,6 +412,7 @@ export function ItemsEditor({
                   );
                 })}
               </div>
+              )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {item.rows.map((row, rowIndex) => {
                   const isCatalogLabel = labelsForType(catalog, item.clothType).includes(row.label);
@@ -475,6 +480,7 @@ export function ItemsEditor({
             </div>
 
             {/* Fabric & style */}
+            {on("orderFabricDetails") && (
             <div className="mt-4 border-t border-ink/10 pt-3">
               <span className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink/60">
                 <Palette className="h-3.5 w-3.5" />
@@ -560,6 +566,7 @@ export function ItemsEditor({
                 </label>
               </div>
             </div>
+            )}
           </div>
         );
       })}

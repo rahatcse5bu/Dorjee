@@ -6,6 +6,8 @@ import { Customer, CustomerDocument } from "../customers/schemas/customer.schema
 import { UpdateShopLimitsDto } from "./dto/update-shop-limits.dto";
 import { Order, OrderDocument } from "../orders/schemas/order.schema";
 import { Payment, PaymentDocument } from "../payments/schemas/payment.schema";
+import { offFeatures } from "../shops/features";
+import { UpdateShopFeaturesDto } from "./dto/update-shop-features.dto";
 import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { User, UserDocument } from "../users/schemas/user.schema";
@@ -46,12 +48,23 @@ export class AdminService {
     return { backupEnabled: enabled };
   }
 
+  /** Sets Dorjee's feature switches for a shop, and/or the shop's own ones. */
+  async updateShopFeatures(shopId: string, dto: UpdateShopFeaturesDto) {
+    if (!isValidObjectId(shopId)) throw new NotFoundException("Shop not found");
+    const set: Record<string, unknown> = {};
+    if (dto.adminFeatures) set.adminFeatures = offFeatures(dto.adminFeatures);
+    if (dto.features) set.features = offFeatures(dto.features);
+    const shop = await this.shopModel.findOneAndUpdate({ _id: shopId }, { $set: set }, { new: true }).select("features adminFeatures").lean();
+    if (!shop) throw new NotFoundException("Shop not found");
+    return { features: shop.features ?? {}, adminFeatures: shop.adminFeatures ?? {} };
+  }
+
   /** The summary at the top of a shop's admin page; orders, customers and stock come from AdminShopDataService. */
   async shopOverview(shopId: string): Promise<Record<string, unknown>> {
     if (!isValidObjectId(shopId)) throw new NotFoundException("Shop not found");
     const shop = (await this.shopModel
       .findById(shopId)
-      .select("name ownerName phone email address createdAt updatedAt clothTypes measurementLabels backupEnabled")
+      .select("name ownerName phone email address createdAt updatedAt clothTypes measurementLabels backupEnabled features adminFeatures")
       .lean()) as Record<string, unknown> | null;
     if (!shop) throw new NotFoundException("Shop not found");
 

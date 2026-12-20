@@ -35,7 +35,7 @@ export default function OrdersPage() {
   const toast = useToast();
   const { t, money, num } = useI18n();
   const { user, token, shopId } = useSession();
-  const { can } = usePermissions();
+  const { can, on } = usePermissions();
   const canCreate = can("orders", "manage");
   const canSeeAmounts = can("payments");
 
@@ -341,7 +341,7 @@ export default function OrdersPage() {
                                 <RotateCcw className="h-4 w-4" />
                               </button>
                             )}
-                            {customer?.phone && (
+                            {on("messages") && customer?.phone && (
                               <button
                                 type="button"
                                 onClick={() => setWhatsAppFor(order)}
@@ -411,7 +411,7 @@ export default function OrdersPage() {
                         <RotateCcw className="h-4 w-4" />
                       </button>
                     )}
-                    {customer?.phone && (
+                    {on("messages") && customer?.phone && (
                       <button
                         type="button"
                         onClick={() => setWhatsAppFor(order)}

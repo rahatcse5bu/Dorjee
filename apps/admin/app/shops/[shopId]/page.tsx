@@ -23,6 +23,7 @@ import PaymentsTable, { AdminPayment, planLabel } from "../../../components/Paym
 import RefundDialog from "../../../components/RefundDialog";
 import ShopBackupCard from "../../../components/ShopBackupCard";
 import ShopDataTabs from "../../../components/ShopDataTabs";
+import ShopFeaturesCard, { FeatureSwitches } from "../../../components/ShopFeaturesCard";
 import SubscriptionActions, { AdminChange } from "../../../components/SubscriptionActions";
 import ShopLimitsCard, { CustomerUsage } from "../../../components/ShopLimitsCard";
 import { apiRequest } from "../../../lib/api";
@@ -39,6 +40,8 @@ interface Overview {
     createdAt: string;
     clothTypes?: string[];
     backupEnabled?: boolean;
+    features?: FeatureSwitches;
+    adminFeatures?: FeatureSwitches;
   };
   subscription: {
     status: string;
@@ -304,6 +307,17 @@ export default function ShopDetailsPage() {
           usage={data.limits}
           canEdit={role === "super_admin" || role === "admin_finance"}
           onSaved={(limits) => setData((d) => (d ? { ...d, limits } : d))}
+        />
+      </div>
+
+      {/* Features */}
+      <div className="mb-6">
+        <ShopFeaturesCard
+          shopId={shop._id}
+          adminFeatures={shop.adminFeatures ?? {}}
+          features={shop.features ?? {}}
+          canEdit={role === "super_admin" || role === "admin_finance" || role === "admin_support"}
+          onSaved={(saved) => setData((d) => (d ? { ...d, shop: { ...d.shop, ...saved } } : d))}
         />
       </div>
 

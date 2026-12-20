@@ -1,0 +1,39 @@
+import type { TranslationKey } from "./i18n";
+
+/**
+ * Features a shop can switch off (Settings), or Dorjee can switch off for it.
+ * Keys match the API's shops/features.ts. Everything is on unless switched off.
+ */
+export const FEATURE_GROUPS = [
+  {
+    title: "features.group.modules",
+    items: [
+      { key: "inventory", label: "nav.stock", hint: "features.hint.inventory" },
+      { key: "reports", label: "nav.reports", hint: "features.hint.reports" },
+      { key: "staff", label: "nav.staff", hint: "features.hint.staff" },
+      { key: "customerApp", label: "features.customerApp", hint: "features.hint.customerApp" },
+      { key: "messages", label: "features.messages", hint: "features.hint.messages" },
+    ],
+  },
+  {
+    title: "features.group.orderForm",
+    items: [
+      { key: "orderPriority", label: "order.priority", hint: "features.hint.orderPriority" },
+      { key: "orderDeliveryDate", label: "orderForm.deliveryDate", hint: "features.hint.orderDeliveryDate" },
+      { key: "orderAssignTailor", label: "orderForm.assignTailor", hint: "features.hint.orderAssignTailor" },
+      { key: "orderNotes", label: "common.notes", hint: "features.hint.orderNotes" },
+      { key: "orderDiscount", label: "features.orderDiscount", hint: "features.hint.orderDiscount" },
+      { key: "orderAdvance", label: "features.orderAdvance", hint: "features.hint.orderAdvance" },
+      { key: "orderQuantity", label: "orderForm.qty", hint: "features.hint.orderQuantity" },
+      { key: "orderFabricPrice", label: "price.fabric", hint: "features.hint.orderFabricPrice" },
+      { key: "orderMeasurementType", label: "mtype.label", hint: "features.hint.orderMeasurementType" },
+      { key: "orderFabricDetails", label: "item.fabricStyle", hint: "features.hint.orderFabricDetails" },
+      { key: "orderSaveToProfile", label: "features.orderSaveToProfile", hint: "features.hint.orderSaveToProfile" },
+    ],
+  },
+] as const satisfies ReadonlyArray<{ title: TranslationKey; items: ReadonlyArray<{ key: string; label: TranslationKey; hint: TranslationKey }> }>;
+
+export type Feature = (typeof FEATURE_GROUPS)[number]["items"][number]["key"];
+export const FEATURES: Feature[] = FEATURE_GROUPS.flatMap((g) => g.items.map((i) => i.key));
+/** Only what is off is stored: { orderDiscount: false }. */
+export type FeatureSwitches = Partial<Record<Feature, boolean>>;

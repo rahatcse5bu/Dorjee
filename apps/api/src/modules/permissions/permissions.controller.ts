@@ -25,6 +25,7 @@ export class PermissionsController {
       roles: CONFIGURABLE_ROLES,
       matrix: await this.permissionsService.getMatrix(shopId),
       mine: await this.permissionsService.forUser(user, shopId),
+      features: await this.permissionsService.features(shopId),
     };
   }
 

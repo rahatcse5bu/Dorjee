@@ -50,7 +50,7 @@ export default function CustomerProfilePage() {
   const toast = useToast();
   const { t, money, num, date } = useI18n();
   const { token, shopId } = useSession();
-  const { can } = usePermissions();
+  const { can, on } = usePermissions();
   const canManage = can("customers", "manage");
   const canCreateOrders = can("orders", "manage");
   const canSeeOrders = can("orders");
@@ -264,7 +264,7 @@ export default function CustomerProfilePage() {
         ))}
       </div>
 
-      <CustomerAppCard customer={customer} shopId={shopId} token={token} canManage={canManage} onChange={setCustomer} />
+      {on("customerApp") && <CustomerAppCard customer={customer} shopId={shopId} token={token} canManage={canManage} onChange={setCustomer} />}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {/* Order history */}

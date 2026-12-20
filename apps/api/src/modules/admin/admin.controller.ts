@@ -11,6 +11,7 @@ import { AdminService } from "./admin.service";
 import { ExtendSubscriptionDto, RevokeSubscriptionDto, SetSubscriptionEndDto } from "./dto/admin-subscription.dto";
 import { UpdateShopBackupDto } from "./dto/update-shop-backup.dto";
 import { UpdateShopLimitsDto } from "./dto/update-shop-limits.dto";
+import { UpdateShopFeaturesDto } from "./dto/update-shop-features.dto";
 
 @Controller("admin")
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -46,6 +47,13 @@ export class AdminController {
   @Roles("super_admin", "admin_finance")
   updateBackup(@Param("shopId") shopId: string, @Body() dto: UpdateShopBackupDto) {
     return this.adminService.updateShopBackup(shopId, dto.enabled);
+  }
+
+  /** Which features one shop has: Dorjee's switches and the shop's own. Any admin can set a shop up. */
+  @Put("shops/:shopId/features")
+  @Roles("super_admin", "admin_finance", "admin_support")
+  updateFeatures(@Param("shopId") shopId: string, @Body() dto: UpdateShopFeaturesDto) {
+    return this.adminService.updateShopFeatures(shopId, dto);
   }
 
   // Subscription changes by hand: extend, set an exact end date, or revoke.

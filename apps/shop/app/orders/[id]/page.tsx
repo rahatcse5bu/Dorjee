@@ -72,7 +72,7 @@ export default function OrderDetailPage() {
   const toast = useToast();
   const { t, money, date, num, lang } = useI18n();
   const { token, shopId } = useSession();
-  const { can } = usePermissions();
+  const { can, on } = usePermissions();
   // Orders: view can change status only; manage edits everything else.
   const canEdit = can("orders", "manage");
   const canSeeAmounts = can("payments");
@@ -351,10 +351,12 @@ export default function OrderDetailPage() {
             <p className="mt-1 text-sm shop-quiet">{t("order.created", { date: date(order.createdAt) })}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${btnSecondary} text-[#128C7E]`} onClick={() => setWhatsAppOpen(true)}>
-              <WhatsAppIcon />
-              {t("wa.button")}
-            </button>
+            {on("messages") && (
+              <button type="button" className={`${btnSecondary} text-[#128C7E]`} onClick={() => setWhatsAppOpen(true)}>
+                <WhatsAppIcon />
+                {t("wa.button")}
+              </button>
+            )}
             <Link href={`/orders/${order._id}/print`} target="_blank" className={btnSecondary}>
               <Printer className="h-4 w-4" />
               {t("order.printMemo")}

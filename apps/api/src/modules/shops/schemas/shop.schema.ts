@@ -69,6 +69,14 @@ export class Shop {
   @Prop({ type: Number, default: 7 })
   defaultDeliveryDays!: number;
 
+  // Features switched off, see shops/features.ts: { reports: false, orderDiscount: false }.
+  // The shop's own choice, and Dorjee's (which the shop can't undo). Missing means on.
+  @Prop({ type: Object, default: {} })
+  features!: Record<string, boolean>;
+
+  @Prop({ type: Object, default: {} })
+  adminFeatures!: Record<string, boolean>;
+
   @Prop({ type: Object, default: undefined })
   rolePermissions?: Record<string, Record<string, string>>;
 }

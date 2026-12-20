@@ -76,7 +76,7 @@ export function NewOrderModal({
   const reorderFrom = reorder === "all" ? null : reorder;
   const { t, money, num, date } = useI18n();
   const { token, shopId } = useSession();
-  const { can } = usePermissions();
+  const { can, on } = usePermissions();
   const canAddCustomers = can("customers", "manage");
   const canTakePayments = can("payments", "manage");
   const canSeeAmounts = can("payments");
@@ -639,7 +639,8 @@ export function NewOrderModal({
                 allowEmpty={pickerOpen}
                 onCatalogChange={setCatalog}
               />
-              {canAddCustomers && (
+              {/* Off: always saved, the box's default. */}
+              {canAddCustomers && on("orderSaveToProfile") && (
               <label className="flex items-center gap-2 pt-1 text-sm text-ink/70">
                 <input
                   type="checkbox"
@@ -656,11 +657,16 @@ export function NewOrderModal({
 
         {/* Side panel: delivery, payment, totals */}
         <aside className="space-y-4">
+          {/* Switched-off fields keep their defaults: normal priority, default delivery date, no tailor, no notes. */}
+          {(on("orderPriority") || on("orderDeliveryDate") || (on("orderAssignTailor") && staff.length > 0) || on("orderNotes")) && (
           <div className="space-y-3 rounded-xl border border-ink/10 bg-paper/50 p-4">
+            {on("orderPriority") && (
             <div className="space-y-1.5">
               <span className="text-xs font-semibold text-ink/60">{t("order.priority")}</span>
               <PriorityToggle value={priority} onChange={setPriority} />
             </div>
+            )}
+            {on("orderDeliveryDate") && (
             <Field label={t("orderForm.deliveryDate")}>
               <input
                 type="date"
@@ -669,11 +675,13 @@ export function NewOrderModal({
                 onChange={(e) => setDeliveryDate(e.target.value)}
               />
             </Field>
-            {staff.length > 0 && (
+            )}
+            {on("orderAssignTailor") && staff.length > 0 && (
               <Field label={t("orderForm.assignTailor")}>
                 <AssigneeSelect staff={staff} value={assignedTo} onChange={setAssignedTo} />
               </Field>
             )}
+            {on("orderNotes") && (
             <Field label={t("common.notes")}>
               <textarea
                 className={`${inputClass} resize-none`}
@@ -683,9 +691,12 @@ export function NewOrderModal({
                 onChange={(e) => setNotes(e.target.value)}
               />
             </Field>
+            )}
           </div>
+          )}
 
           <div className="space-y-3 rounded-xl border border-ink/10 bg-paper/50 p-4">
+            {on("orderDiscount") && (
             <Field label={t("orderForm.discount")}>
               <input
                 type="number"
@@ -697,7 +708,8 @@ export function NewOrderModal({
                 onChange={(e) => setDiscount(e.target.value)}
               />
             </Field>
-            {canTakePayments && (
+            )}
+            {canTakePayments && on("orderAdvance") && (
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <Field label={t("orderForm.advance")}>
                 <input
@@ -726,7 +738,7 @@ export function NewOrderModal({
             </div>
             )}
 
-            <dl className="space-y-1.5 border-t border-ink/10 pt-3 text-sm">
+            <dl className={`space-y-1.5 text-sm ${on("orderDiscount") || (canTakePayments && on("orderAdvance")) ? "border-t border-ink/10 pt-3" : ""}`}>
               <div className="flex justify-between text-ink/60">
                 <dt>
                   {t("orderForm.subtotal")} · {num(items.length)}

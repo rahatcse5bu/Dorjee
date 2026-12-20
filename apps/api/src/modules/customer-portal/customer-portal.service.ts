@@ -15,6 +15,7 @@ import { CustomerLimitsService } from "../customers/customer-limits.service";
 import { Customer, CustomerDocument } from "../customers/schemas/customer.schema";
 import { OrdersService } from "../orders/orders.service";
 import { Order, OrderDocument } from "../orders/schemas/order.schema";
+import { isFeatureOn } from "../shops/features";
 import { Shop, ShopDocument } from "../shops/schemas/shop.schema";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { CUSTOMER_TOKEN_TTL, customerTokenSecret, SignedInCustomer } from "./customer-auth.guard";
@@ -249,7 +250,7 @@ export class CustomerPortalService {
     const garments = this.measuredGarments(shop, customer, established);
 
     let blockedBy: OrderingBlock | null = null;
-    if (access.locked) blockedBy = "shop_unavailable";
+    if (access.locked || !isFeatureOn(shop, "customerApp")) blockedBy = "shop_unavailable";
     else if (established.length === 0) blockedBy = "no_previous_order";
     else if (garments.length === 0) blockedBy = "no_measurements";
     else if (pending >= MAX_PENDING_REQUESTS) blockedBy = "too_many_pending";
