@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, PackagePlus, Plus, RotateCcw, Search, UserPlus, X } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { loadShopMessagingInfo } from "../../lib/messages";
@@ -11,6 +11,8 @@ import {
   distinctPastItems,
   EMPTY_CATALOG,
   formatOrderNo,
+  isBooleanLabel,
+  labelsForType,
   normalizeCatalog,
   Order,
   orderItems,
@@ -23,11 +25,13 @@ import {
 } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
 import { errorMessage, useSession } from "../../lib/session";
+import { normWord, parseVoice, VoiceAction } from "../../lib/voice";
 import { measurementValue } from "../customer/PortalBits";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "../ui";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { PriorityToggle } from "./OrderBits";
-import { DraftItem, draftsToItems, draftsTotal, ItemsEditor, itemToDraft, newDraftItem } from "./ItemsEditor";
+import { DraftItem, draftsToItems, draftsTotal, ItemsEditor, itemToDraft, newDraftItem, retarget } from "./ItemsEditor";
+import { VoiceNote, VoicePanel, VoiceResult } from "./VoicePanel";
 
 function defaultDeliveryDate(days = 7) {
   const d = new Date();
@@ -50,6 +54,33 @@ function isUntouchedBlank(list: DraftItem[]) {
     d.styleNotes === ""
   );
 }
+
+/** Everything voice entry can change, so a spoken line can be undone as a whole. */
+interface VoiceForm {
+  items: DraftItem[];
+  /** The item voice fills; -1 (or gone) means the last one. */
+  target: number;
+  deliveryDate: string;
+  priority: "normal" | "urgent";
+  discount: string;
+  advance: string;
+  advanceMethod: string;
+  notes: string;
+  assignedTo: string;
+}
+
+const voiceTarget = (list: DraftItem[], index: number) => (index >= 0 && index < list.length ? index : list.length - 1);
+
+/** Nothing entered in this item yet: voice switches its cloth type instead of adding another item. */
+const isFresh = (d: DraftItem, catalog: Catalog, customer: Customer | null) =>
+  isUntouchedBlank([d]) && d.quantity === "1" && JSON.stringify(d.rows) === JSON.stringify(newDraftItem(catalog, customer, d.clothType).rows);
+
+/** 01XXXXXXXXX however the number was stored (+88, dashes, Bangla digits). */
+const localPhone = (phone: string) => normWord(phone).replace(/\D/g, "").replace(/^88(?=01)/, "");
+
+const VOICE_ITEM_KINDS = new Set<VoiceAction["kind"]>([
+  "clothType", "measure", "otherType", "making", "fabricPrice", "qty", "mtype", "fabricSource", "fabric", "color", "style",
+]);
 
 const pastToDraft = ({ item, keys }: PastItem, catalog: Catalog, customer: Customer | null): DraftItem => ({
   ...itemToDraft({ ...item, measurements: reorderMeasurements(catalog, customer, item) }, catalog),
@@ -106,6 +137,15 @@ export function NewOrderModal({
   const [priority, setPriority] = useState<"normal" | "urgent">("normal");
   const [saveToProfile, setSaveToProfile] = useState(true);
 
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceIndex, setVoiceIndex] = useState(-1);
+  // Each spoken line's form before and after it, newest last.
+  const voiceUndo = useRef<Array<{ before: VoiceForm; after: VoiceForm }>>([]);
+  // The form as voice last left it: a second line can arrive before React re-renders.
+  const voiceForm: VoiceForm = { items, target: voiceIndex, deliveryDate, priority, discount, advance, advanceMethod, notes, assignedTo };
+  const live = useRef(voiceForm);
+  live.current = voiceForm;
+
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -124,6 +164,9 @@ export function NewOrderModal({
     setNotes("");
     setPriority("normal");
     setSaveToProfile(can("customers", "manage"));
+    setVoiceOpen(false);
+    setVoiceIndex(-1);
+    voiceUndo.current = [];
     setPastOrders(reorderFrom ? [reorderFrom] : []);
     setSelectedOrderId(reorderFrom?._id ?? "");
     setPickerOpen(!!reorder);
@@ -179,6 +222,8 @@ export function NewOrderModal({
   }
 
   function selectCustomer(next: Customer | null, cat: Catalog = catalog, opening = false) {
+    voiceUndo.current = [];
+    setVoiceIndex(-1);
     setCustomer(next);
     setShowSuggestions(false);
     setActiveIndex(-1);
@@ -263,6 +308,276 @@ export function NewOrderModal({
     }
   }
 
+  function writeForm(next: VoiceForm) {
+    live.current = next;
+    setItems(next.items);
+    setVoiceIndex(next.target);
+    setDeliveryDate(next.deliveryDate);
+    setPriority(next.priority);
+    setDiscount(next.discount);
+    setAdvance(next.advance);
+    setAdvanceMethod(next.advanceMethod);
+    setNotes(next.notes);
+    setAssignedTo(next.assignedTo);
+  }
+
+  function parseVoiceLine(text: string) {
+    const { items: list, target } = live.current;
+    return parseVoice(text, {
+      clothTypes: catalog.clothTypes,
+      labelsFor: (type) => labelsForType(catalog, type),
+      booleanLabels: catalog.booleanMeasurements,
+      currentType: list[voiceTarget(list, target)]?.clothType ?? catalog.clothTypes[0] ?? "",
+      today: new Date(),
+    });
+  }
+
+  /** Puts one spoken line into the form and says what it did; switched-off fields are skipped. */
+  function applyVoice(actions: VoiceAction[]): VoiceResult {
+    const before = live.current;
+    const f: VoiceForm = { ...before };
+    // Keyed so a value said twice in a line ("৩৮, না ৩৯") shows once, with its last value.
+    const notes = new Map<string, VoiceNote>();
+    const say = (key: string, text: string, ok = true) => notes.set(key, { text, ok });
+    const off = (key: string, field: string) => say(key, t("voice.off", { field }), false);
+    const plain = (label: string) => label.replace(" (৳)", "");
+    let cust = customer;
+
+    // The customer first: a phone number finds them, a name searches.
+    let phone = "";
+    let name = "";
+    for (const a of actions) {
+      if (a.kind === "phone") phone = a.value;
+      if (a.kind === "name") name = a.text;
+    }
+    if (phone || name) {
+      if (presetCustomer || reorderFrom) say("customer", t("voice.customerFixed"), false);
+      else if (cust) {
+        const same = !!phone && localPhone(cust.phone) === phone;
+        say("customer", same ? cust.name : t("voice.customerChosen"), same);
+      } else if (addingCustomer && !phone) {
+        // Filling in the new customer's form, not looking someone up.
+        setNewCustomer((p) => ({ ...p, name }));
+        say("customer", t("voice.newCustomer"), false);
+      } else {
+        const said = normWord(name);
+        const named = said ? customers.filter((c) => normWord(c.name).includes(said)) : [];
+        const exact = named.filter((c) => normWord(c.name) === said);
+        const found = phone
+          ? customers.find((c) => localPhone(c.phone) === phone)
+          : named.length === 1
+            ? named[0]
+            : exact.length === 1
+              ? exact[0]
+              : undefined;
+        if (found) {
+          setAddingCustomer(false);
+          selectCustomer(found);
+          cust = found;
+          f.items = [newDraftItem(catalog, found, catalog.clothTypes[0] ?? "")];
+          f.target = 0;
+          say("customer", found.name);
+        } else if (!phone && named.length > 1) {
+          setAddingCustomer(false);
+          setQuery(name);
+          setShowSuggestions(true);
+          say("customer", t("voice.pickCustomer"), false);
+        } else if (canAddCustomers) {
+          setAddingCustomer(true);
+          setNewCustomer((p) => ({ ...p, name: name || p.name, phone: phone || p.phone }));
+          say("customer", t("voice.newCustomer"), false);
+        } else say("customer", t("voice.noCustomer"), false);
+      }
+    }
+
+    for (const a of actions) {
+      if (VOICE_ITEM_KINDS.has(a.kind)) {
+        if (!cust) {
+          say("customerFirst", t("voice.customerFirst"), false);
+          continue;
+        }
+        if (!f.items.length) {
+          f.items = [newDraftItem(catalog, cust, a.kind === "clothType" ? a.type : catalog.clothTypes[0] ?? "")];
+          f.target = 0;
+        }
+      }
+      const at = voiceTarget(f.items, f.target);
+      const item = f.items[at];
+      const patch = (p: Partial<DraftItem>) => {
+        f.items = f.items.map((d, i) => (i === at ? { ...d, ...p } : d));
+      };
+      switch (a.kind) {
+        case "clothType": {
+          const existing = f.items.findIndex((d) => d.clothType === a.type);
+          if (item.clothType === a.type && (!a.newItem || isFresh(item, catalog, cust))) {
+            say(`type:${at}`, a.type);
+          } else if (!a.newItem && existing >= 0) {
+            f.target = existing;
+            say(`type:${existing}`, a.type);
+          } else if (isFresh(item, catalog, cust)) {
+            f.items = f.items.map((d, i) => (i === at ? retarget(d, a.type, catalog, cust) : d));
+            say(`type:${at}`, a.type);
+          } else {
+            f.items = [...f.items, newDraftItem(catalog, cust, a.type)];
+            f.target = f.items.length - 1;
+            say(`type:${f.target}`, t("voice.newItem", { type: a.type }));
+          }
+          break;
+        }
+        case "measure": {
+          const rows = item.rows.some((r) => r.label === a.label)
+            ? item.rows.map((r) => (r.label === a.label ? { ...r, value: a.value } : r))
+            : [...item.rows, { label: a.label, value: a.value }];
+          patch({ rows });
+          const shown = a.value === "true" ? t("measure.yes") : a.value === "false" ? t("measure.no") : num(Number(a.value));
+          say(`m:${at}:${a.label}`, `${a.label} ${shown}`);
+          break;
+        }
+        case "otherType":
+          say(`other:${a.label}`, t("voice.notOnType", { type: item.clothType, label: a.label }), false);
+          break;
+        case "making":
+          patch({ making: String(a.value) });
+          say(`making:${at}`, `${t("price.making")} ${money(a.value)}`);
+          break;
+        case "fabricPrice":
+          if (!on("orderFabricPrice")) off("fabricPrice", t("price.fabric"));
+          else {
+            // A price said outright replaces yards × rate, and means the shop's fabric.
+            patch({ fabricPrice: String(a.value), fabricQty: "", fabricRate: "", fabricSource: item.fabricSource === "customer" ? "shop" : item.fabricSource });
+            say(`fabricPrice:${at}`, `${t("price.fabric")} ${money(a.value)}`);
+          }
+          break;
+        case "qty":
+          if (!on("orderQuantity")) off("qty", t("orderForm.qty"));
+          else {
+            patch({ quantity: String(a.value) });
+            say(`qty:${at}`, `${t("orderForm.qty")} ${num(a.value)}`);
+          }
+          break;
+        case "mtype":
+          if (!on("orderMeasurementType")) off("mtype", t("mtype.label"));
+          else {
+            patch({ measurementType: a.value });
+            say(`mtype:${at}`, t(`mtype.${a.value}`));
+          }
+          break;
+        case "fabricSource":
+        case "fabric":
+        case "color":
+        case "style":
+          if (!on("orderFabricDetails")) off("details", t("item.fabricStyle"));
+          else if (a.kind === "fabricSource") {
+            patch({ fabricSource: a.value });
+            say(`source:${at}`, t(`item.source.${a.value}`));
+          } else if (a.kind === "fabric") {
+            patch({ fabric: a.text });
+            say(`fabric:${at}`, `${t("item.fabric")}: ${a.text}`);
+          } else if (a.kind === "color") {
+            patch({ color: a.text });
+            say(`color:${at}`, `${t("item.color")}: ${a.text}`);
+          } else {
+            patch({ styleNotes: [item.styleNotes.trim(), a.text].filter(Boolean).join(", ") });
+            say(`style:${at}`, `${t("item.styleNotes")}: ${a.text}`);
+          }
+          break;
+        case "delivery":
+          if (!on("orderDeliveryDate")) off("delivery", t("orderForm.deliveryDate"));
+          else {
+            f.deliveryDate = a.date;
+            say("delivery", `${t("orderForm.deliveryDate")}: ${date(`${a.date}T00:00`)}`);
+          }
+          break;
+        case "priority":
+          if (!on("orderPriority")) off("priority", t("order.priority"));
+          else {
+            f.priority = a.value;
+            say("priority", t(`priority.${a.value}`));
+          }
+          break;
+        case "discount":
+          if (!on("orderDiscount")) off("discount", plain(t("orderForm.discount")));
+          else {
+            f.discount = String(a.value);
+            say("discount", `${plain(t("orderForm.discount"))} ${money(a.value)}`);
+          }
+          break;
+        case "advance":
+        case "method":
+          if (!canTakePayments || !on("orderAdvance")) off("advance", plain(t("orderForm.advance")));
+          else if (a.kind === "method") {
+            f.advanceMethod = a.value;
+            say("method", t(`method.${a.value}`));
+          } else {
+            f.advance = String(a.value);
+            say("advance", `${plain(t("orderForm.advance"))} ${money(a.value)}`);
+          }
+          break;
+        case "note":
+          if (!on("orderNotes")) off("note", t("common.notes"));
+          else {
+            f.notes = [f.notes.trim(), a.text].filter(Boolean).join("\n");
+            say("note", `${t("common.notes")}: ${a.text}`);
+          }
+          break;
+        case "tailor": {
+          if (!on("orderAssignTailor") || !staff.length) {
+            off("tailor", t("orderForm.assignTailor"));
+            break;
+          }
+          const said = normWord(a.text).split(/\s+/);
+          const hits = staff.filter(
+            (m) => m.active !== false && normWord(m.name || "").split(/\s+/).some((w) => w.length > 1 && said.includes(w)),
+          );
+          if (hits.length === 1) {
+            f.assignedTo = hits[0]._id;
+            say("tailor", `${t("orderForm.assignTailor")}: ${hits[0].name}`);
+          } else say("tailor", t("voice.noTailor", { name: a.text }), false);
+          break;
+        }
+        case "unknown":
+          say(`unknown:${a.text}`, t("voice.notUnderstood", { text: a.text }), false);
+          break;
+      }
+    }
+
+    const changed = (Object.keys(f) as Array<keyof VoiceForm>).some((k) => f[k] !== before[k]);
+    // A line that picked the customer can't be undone: picking reset the items anyway.
+    const undoable = changed && cust === customer;
+    if (undoable) voiceUndo.current = [...voiceUndo.current.slice(-19), { before, after: f }];
+    if (changed) writeForm(f);
+    return { notes: [...notes.values()], undoable };
+  }
+
+  function undoVoice() {
+    const last = voiceUndo.current.pop();
+    if (!last) return false;
+    const now = live.current;
+    // Edited by hand since: undoing would throw that work away.
+    if ((Object.keys(now) as Array<keyof VoiceForm>).some((k) => k !== "target" && now[k] !== last.after[k])) {
+      voiceUndo.current = [];
+      return false;
+    }
+    writeForm(last.before);
+    return true;
+  }
+
+  // Keep the item voice is filling in view.
+  useEffect(() => {
+    if (voiceOpen) document.querySelector("[data-voice-item]")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [voiceOpen, voiceIndex]);
+
+  const voiceType = items[voiceTarget(items, voiceIndex)]?.clothType ?? catalog.clothTypes[0] ?? "";
+  const voiceSample = [
+    voiceType,
+    ...labelsForType(catalog, voiceType)
+      .filter((label) => !isBooleanLabel(catalog, label))
+      .slice(0, 3)
+      .map((label, i) => `${label} ${num([40, 38, 24][i])}`),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const subtotal = draftsTotal(items);
   const discountValue = Number(discount) || 0;
   const payableAmount = Math.max(subtotal - discountValue, 0);
@@ -345,6 +660,17 @@ export function NewOrderModal({
       }
     >
       <form id="new-order-form" onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-[1fr_300px]">
+        {on("orderVoice") && (
+          <VoicePanel
+            open={voiceOpen}
+            onOpenChange={setVoiceOpen}
+            parse={parseVoiceLine}
+            apply={applyVoice}
+            undo={undoVoice}
+            sample={voiceSample}
+            needsCustomer={!customer && !presetCustomer && !reorderFrom}
+          />
+        )}
         <div className="min-w-0 space-y-5">
           {/* Customer */}
           <section className="space-y-2">
@@ -638,6 +964,8 @@ export function NewOrderModal({
                 customer={customer}
                 allowEmpty={pickerOpen}
                 onCatalogChange={setCatalog}
+                activeIndex={voiceOpen ? voiceTarget(items, voiceIndex) : undefined}
+                onActivate={voiceOpen ? setVoiceIndex : undefined}
               />
               {/* Off: always saved, the box's default. */}
               {canAddCustomers && on("orderSaveToProfile") && (

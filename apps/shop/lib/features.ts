@@ -31,6 +31,7 @@ export const FEATURE_GROUPS = [
       { key: "orderMeasurementType", label: "mtype.label", hint: "features.hint.orderMeasurementType" },
       { key: "orderFabricDetails", label: "item.fabricStyle", hint: "features.hint.orderFabricDetails" },
       { key: "orderSaveToProfile", label: "features.orderSaveToProfile", hint: "features.hint.orderSaveToProfile" },
+      { key: "orderVoice", label: "features.orderVoice", hint: "features.hint.orderVoice" },
     ],
   },
 ] as const satisfies ReadonlyArray<{ title: TranslationKey; items: ReadonlyArray<{ key: string; label: TranslationKey; hint: TranslationKey; parent?: string }> }>;

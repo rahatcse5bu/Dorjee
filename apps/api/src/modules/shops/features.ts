@@ -24,6 +24,7 @@ export const FEATURES = [
   "orderMeasurementType",
   "orderFabricDetails",
   "orderSaveToProfile",
+  "orderVoice",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Palette, Plus, Ruler, Scissors, Trash2, X } from "lucide-react";
+import { Check, Mic, Palette, Plus, Ruler, Scissors, Trash2, X } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { usePermissions } from "../../lib/permissions";
 import {
@@ -86,7 +86,7 @@ export function itemToDraft(item: OrderItem, catalog: Catalog): DraftItem {
  * Switches an item to another cloth type: shows that type's measurements, keeping
  * values the user typed for labels both types share and the item's custom rows.
  */
-function retarget(item: DraftItem, clothType: string, catalog: Catalog, customer?: Customer | null): DraftItem {
+export function retarget(item: DraftItem, clothType: string, catalog: Catalog, customer?: Customer | null): DraftItem {
   const oldLabels = labelsForType(catalog, item.clothType);
   const newLabels = labelsForType(catalog, clothType);
   if (oldLabels.join("|") === newLabels.join("|")) return { ...item, clothType };
@@ -167,6 +167,8 @@ export function ItemsEditor({
   prefillHint = true,
   allowEmpty = false,
   onCatalogChange,
+  activeIndex,
+  onActivate,
 }: {
   items: DraftItem[];
   onChange: (items: DraftItem[]) => void;
@@ -179,6 +181,10 @@ export function ItemsEditor({
   allowEmpty?: boolean;
   /** Lets the user add a cloth type from the order form; the editor passes up the saved catalog. */
   onCatalogChange?: (catalog: Catalog) => void;
+  /** The item voice entry is filling: highlighted, and marked so the form can scroll to it. */
+  activeIndex?: number;
+  /** Tapping into an item makes it the one voice fills. */
+  onActivate?: (index: number) => void;
 }) {
   const { t, money } = useI18n();
   const { can, on } = usePermissions();
@@ -207,11 +213,19 @@ export function ItemsEditor({
         const lineTotal = draftUnitPrice(item) * (Number(item.quantity) || 1);
         const byLength = filled(item.fabricQty) && filled(item.fabricRate);
         return (
-          <div key={index} className="rounded-xl border border-ink/10 bg-paper/50 p-4">
+          <div
+            key={index}
+            data-voice-item={index === activeIndex ? "" : undefined}
+            onFocus={onActivate && (() => onActivate(index))}
+            className={`rounded-xl border p-4 ${
+              index === activeIndex ? "scroll-mt-48 border-teal/50 bg-teal/[0.03] ring-2 ring-teal/15" : "border-ink/10 bg-paper/50"
+            }`}
+          >
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink/50">
                 <Scissors className="h-3.5 w-3.5 text-teal" />
                 {t("orderForm.item", { n: index + 1 })}
+                {index === activeIndex && <Mic className="h-3.5 w-3.5 text-coral" aria-label={t("voice.title")} />}
               </span>
               <div className="flex items-center gap-2">
                 {lineTotal > 0 && <span className="text-sm font-semibold text-ink">{money(lineTotal)}</span>}

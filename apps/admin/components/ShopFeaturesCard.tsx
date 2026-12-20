@@ -33,6 +33,7 @@ const GROUPS = [
       { key: "orderMeasurementType", label: "Measurement type", hint: "Off: taken from the body" },
       { key: "orderFabricDetails", label: "Fabric & style", hint: "Off: none" },
       { key: "orderSaveToProfile", label: "\"Save to profile\" tick box", hint: "Off: always saved" },
+      { key: "orderVoice", label: "Voice entry", hint: "Off: no mic button on the order form" },
     ],
   },
 ] as const;
