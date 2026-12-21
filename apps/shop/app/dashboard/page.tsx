@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { DailyDeliveries } from "../../components/DailyDeliveries";
 import { DailyOrders } from "../../components/DailyOrders";
+import { PromoPopup } from "../../components/PromoPopup";
 import { btnPrimary, cardClass, inputClass, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
@@ -213,6 +214,11 @@ export default function DashboardPage() {
 
   return (
     <section className="space-y-6">
+      {/* Only for whoever pays, and only once the shop has orders in Dorjee. */}
+      {!loading && orders.length > 0 && can("subscription", "manage") && (
+        <PromoPopup status={subscription.status} orders={orders.length} customers={customerList.length} dues={canSeeAmounts ? m.outstanding : 0} />
+      )}
+
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>

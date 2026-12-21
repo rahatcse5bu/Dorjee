@@ -121,8 +121,10 @@ export default function SubscriptionPage() {
     setPayments(paymentResult);
     if (planResult.length > 0) {
       setPlans(planResult);
-      // Pre-select the plan the shop is on, so renewing is one tap.
-      if (planResult.some((p) => p.code === subscriptionResult?.planCode)) setPlanCode(subscriptionResult!.planCode);
+      // Pre-select the plan an offer linked to, else the one the shop is on, so renewing is one tap.
+      const offered = new URLSearchParams(window.location.search).get("plan");
+      const preselected = planResult.find((p) => p.code === offered) ?? planResult.find((p) => p.code === subscriptionResult?.planCode);
+      if (preselected) setPlanCode(preselected.code);
     }
   }
 
@@ -373,6 +375,7 @@ export default function SubscriptionPage() {
             })}
           </div>
           {hasTimeLeft && <p className="mt-2 text-xs text-ink/55">{t("sub.extendNote")}</p>}
+          {status === "trial" && <p className="mt-2 text-xs font-medium text-emerald-700">{t("sub.trialKept")}</p>}
         </fieldset>
         {isFree && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">

@@ -222,14 +222,14 @@ export class SubscriptionsService {
   }
 
   /**
-   * Activates a paid plan. Time still left on an active subscription is kept:
-   * the plan's months are added to its billing date, otherwise to today.
+   * Activates a paid plan. Time still left on an active subscription or a free
+   * trial is kept: the plan's months are added to its end, otherwise to today.
    */
   async activate(shopId: string, plan: Plan) {
     const current = await this.subscriptionModel.findOne({ shopId }).lean();
     const now = new Date();
-    const paidUntil = current?.status === "active" ? current.nextBillingDate : null;
-    const from = paidUntil && paidUntil > now ? paidUntil : now;
+    const endsAt = current?.status === "active" ? current.nextBillingDate : current?.status === "trial" ? current.trialEndsAt : null;
+    const from = endsAt && endsAt > now ? endsAt : now;
     return this.subscriptionModel
       .findOneAndUpdate(
         { shopId },
