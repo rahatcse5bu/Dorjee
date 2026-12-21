@@ -154,6 +154,9 @@ main > section {
 @media print {
   body {
     background: #fff;
+    /* 100vh is the whole sheet on some phones, taller than the area inside the
+       margins, which adds a blank page. */
+    min-height: 0;
   }
   .no-print {
     display: none !important;

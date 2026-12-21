@@ -368,7 +368,7 @@ export default function PrintMemoPage() {
 
   if (paper !== "a4") {
     return (
-      <div className="min-h-screen bg-ink/[0.04] py-6 print:bg-white print:py-0">
+      <div className="min-h-screen bg-ink/[0.04] py-6 print:min-h-0 print:bg-white print:py-0">
         {/* The roll's width, and a page exactly as long as the receipt. */}
         <style>{`@media print { @page { size: ${paper} ${receiptMm}mm; margin: 0; } }`}</style>
         {toolbar}
@@ -387,7 +387,7 @@ export default function PrintMemoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-ink/[0.04] py-6 print:bg-white print:py-0">
+    <div className="min-h-screen bg-ink/[0.04] py-6 print:min-h-0 print:bg-white print:py-0">
       {toolbar}
 
       <div className="mx-auto w-full max-w-[194mm] print:max-w-none">
