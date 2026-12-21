@@ -573,6 +573,7 @@ export default function OrderDetailPage() {
           )}
 
           {/* Assignee: saved as soon as it's picked */}
+          {(on("orderAssignTailor") || order.assignedTo) && (
           <div className={`${cardClass} p-5`}>
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink/45">{t("order.assignedTo")}</p>
             {canEdit ? (
@@ -586,6 +587,7 @@ export default function OrderDetailPage() {
               <p className="font-semibold text-ink">{staffName(order.assignedTo) ?? t("common.unassigned")}</p>
             )}
           </div>
+          )}
 
           {/* Summary */}
           <div className={`${cardClass} p-5`}>
@@ -652,10 +654,14 @@ export default function OrderDetailPage() {
             </Field>
             {canEdit && (
             <>
+            {/* A switched-off field stays only on orders that already have a value (the date shows in the summary). */}
+            {(on("orderPriority") || order.priority === "urgent") && (
             <div className="space-y-1.5">
               <span className="text-xs font-semibold text-ink/60">{t("order.priority")}</span>
               <PriorityToggle value={details.priority} onChange={(priority) => setDetails((d) => ({ ...d, priority }))} />
             </div>
+            )}
+            {on("orderDeliveryDate") && (
             <Field label={t("orderForm.deliveryDate")}>
               <input
                 type="date"
@@ -664,7 +670,8 @@ export default function OrderDetailPage() {
                 onChange={(e) => setDetails((d) => ({ ...d, deliveryDate: e.target.value }))}
               />
             </Field>
-            {canSeeAmounts && (
+            )}
+            {canSeeAmounts && (on("orderDiscount") || !!order.discount) && (
               <Field label={t("orderForm.discount")}>
                 <input
                   type="number"
@@ -677,6 +684,7 @@ export default function OrderDetailPage() {
                 />
               </Field>
             )}
+            {(on("orderNotes") || order.notes) && (
             <Field label={t("common.notes")}>
               <textarea
                 rows={3}
@@ -686,6 +694,7 @@ export default function OrderDetailPage() {
                 onChange={(e) => setDetails((d) => ({ ...d, notes: e.target.value }))}
               />
             </Field>
+            )}
             </>
             )}
             <button type="submit" className={`${btnPrimary} w-full`} disabled={!detailsDirty || savingDetails}>

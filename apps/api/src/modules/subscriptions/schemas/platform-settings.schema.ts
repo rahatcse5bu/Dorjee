@@ -12,6 +12,10 @@ export class PlanSetting {
   @Prop({ required: true })
   priceBdt!: number;
 
+  // Struck-through price shown beside priceBdt; 0 or missing means monthly price x months.
+  @Prop()
+  regularBdt?: number;
+
   // Hidden plans can't be bought; shops already on one keep it.
   @Prop({ default: true })
   active!: boolean;

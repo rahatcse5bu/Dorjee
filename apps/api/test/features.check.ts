@@ -23,6 +23,15 @@ const staff = { sub: "u2", role: "shop_staff", shopId: "s1" } as AuthUser;
   assert.equal(isFeatureOn({ adminFeatures: { staff: false }, features: { staff: true } }, "staff"), false);
   assert.equal(Object.values(effectiveFeatures(null)).every(Boolean), true);
 
+  // Fabric & style switches off its four fields; one field off leaves the rest on.
+  const noDetails = effectiveFeatures({ features: { orderFabricDetails: false } });
+  assert.deepEqual(
+    [noDetails.orderFabricSource, noDetails.orderFabricName, noDetails.orderFabricColor, noDetails.orderStyleNotes, noDetails.orderFabricPrice],
+    [false, false, false, false, true],
+  );
+  const noColor = effectiveFeatures({ adminFeatures: { orderFabricColor: false } });
+  assert.deepEqual([noColor.orderFabricColor, noColor.orderFabricName, noColor.orderFabricDetails], [false, true, true]);
+
   // A switched-off module is closed to everyone, owner included; other modules are untouched.
   const off = service({ adminFeatures: { reports: false }, features: { inventory: false } });
   const ownerPerms = await off.forUser(owner, "s1");

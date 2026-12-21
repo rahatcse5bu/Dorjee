@@ -36,7 +36,7 @@ interface Plan {
   code: string;
   months: number;
   priceBdt: number;
-  /** Monthly price × months, from the API. */
+  /** Set in admin, else monthly price × months; from the API. */
   regularBdt?: number;
   customerLimit?: number;
   appCustomerLimit?: number;
@@ -308,7 +308,7 @@ export default function HomePage() {
                     </span>
                   )}
                   <p className="text-sm font-semibold uppercase tracking-wider text-ink/55">{period(plan.months)}</p>
-                  {/* The regular price, struck through; the empty line on Monthly keeps the cards aligned. */}
+                  {/* The regular price, struck through; an empty line when there's no discount keeps the cards aligned. */}
                   <p className="mt-1 h-5 text-sm text-ink/40 line-through sm:mt-2">
                     {saving > 0 && (
                       <>

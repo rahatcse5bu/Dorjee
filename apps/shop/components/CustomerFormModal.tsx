@@ -5,6 +5,7 @@ import { Check, UserPlus } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { Customer } from "../lib/orders";
+import { usePermissions } from "../lib/permissions";
 import { errorMessage, useSession } from "../lib/session";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "./ui";
 
@@ -21,6 +22,7 @@ export function CustomerFormModal({
   customer?: Customer | null;
 }) {
   const { t } = useI18n();
+  const { on } = usePermissions();
   const { token, shopId } = useSession();
   const [form, setForm] = useState({ name: "", phone: "", address: "" });
   const [error, setError] = useState("");
@@ -87,13 +89,15 @@ export function CustomerFormModal({
             required
           />
         </Field>
-        <Field label={`${t("common.address")} (${t("common.optional")})`}>
-          <input
-            className={inputClass}
-            value={form.address}
-            onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-          />
-        </Field>
+        {(on("customerAddress") || customer?.address) && (
+          <Field label={`${t("common.address")} (${t("common.optional")})`}>
+            <input
+              className={inputClass}
+              value={form.address}
+              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+            />
+          </Field>
+        )}
         {error && <Alert>{error}</Alert>}
       </form>
     </Modal>

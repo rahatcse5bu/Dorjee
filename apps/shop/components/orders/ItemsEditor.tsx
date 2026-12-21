@@ -493,13 +493,14 @@ export function ItemsEditor({
             </div>
 
             {/* Fabric & style */}
-            {on("orderFabricDetails") && (
+            {on("orderFabricDetails") && (on("orderFabricSource") || on("orderFabricName") || on("orderFabricColor") || on("orderStyleNotes")) && (
             <div className="mt-4 border-t border-ink/10 pt-3">
               <span className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink/60">
                 <Palette className="h-3.5 w-3.5" />
                 {t("item.fabricStyle")}
               </span>
               <div className="grid gap-2 sm:grid-cols-2">
+                {on("orderFabricSource") && (
                 <div className="sm:col-span-2">
                   <span className="mb-1 block text-[11px] font-medium text-ink/55">{t("item.fabricSource")}</span>
                   <div className="inline-flex overflow-hidden rounded-lg ring-1 ring-inset ring-ink/15" role="radiogroup" aria-label={t("item.fabricSource")}>
@@ -522,6 +523,8 @@ export function ItemsEditor({
                     })}
                   </div>
                 </div>
+                )}
+                {on("orderFabricName") && (
                 <label className="block">
                   <span className="mb-1 block text-[11px] font-medium text-ink/55">{t("item.fabric")}</span>
                   <input
@@ -532,6 +535,8 @@ export function ItemsEditor({
                     onChange={(e) => update(index, { fabric: e.target.value })}
                   />
                 </label>
+                )}
+                {on("orderFabricColor") && (
                 <div>
                   <span className="mb-1 block text-[11px] font-medium text-ink/55">{t("item.color")}</span>
                   <div className="flex gap-1.5">
@@ -568,6 +573,8 @@ export function ItemsEditor({
                     )}
                   </div>
                 </div>
+                )}
+                {on("orderStyleNotes") && (
                 <label className="block sm:col-span-2">
                   <span className="mb-1 block text-[11px] font-medium text-ink/55">{t("item.styleNotes")}</span>
                   <input
@@ -577,6 +584,7 @@ export function ItemsEditor({
                     onChange={(e) => update(index, { styleNotes: e.target.value })}
                   />
                 </label>
+                )}
               </div>
             </div>
             )}

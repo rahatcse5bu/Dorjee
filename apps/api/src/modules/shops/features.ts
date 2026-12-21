@@ -12,7 +12,7 @@ export const FEATURES = [
   "messages",
   "whatsapp",
   "sms",
-  // New-order form fields
+  // Order fields
   "orderPriority",
   "orderDeliveryDate",
   "orderAssignTailor",
@@ -23,8 +23,13 @@ export const FEATURES = [
   "orderFabricPrice",
   "orderMeasurementType",
   "orderFabricDetails",
+  "orderFabricSource",
+  "orderFabricName",
+  "orderFabricColor",
+  "orderStyleNotes",
   "orderSaveToProfile",
   "orderVoice",
+  "customerAddress",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -32,9 +37,19 @@ export type Feature = (typeof FEATURES)[number];
 /** Modules that are also permission modules: off means no one in the shop can open them. */
 export const PERMISSION_FEATURES = ["inventory", "reports", "staff"] as const;
 
+/** Fields inside "Fabric & style": off with it, whatever their own switch says. */
+const PARENTS: Partial<Record<Feature, Feature>> = {
+  orderFabricSource: "orderFabricDetails",
+  orderFabricName: "orderFabricDetails",
+  orderFabricColor: "orderFabricDetails",
+  orderStyleNotes: "orderFabricDetails",
+};
+
 type WithFeatures = { features?: Record<string, boolean> | null; adminFeatures?: Record<string, boolean> | null } | null | undefined;
 
-export function isFeatureOn(shop: WithFeatures, feature: Feature) {
+export function isFeatureOn(shop: WithFeatures, feature: Feature): boolean {
+  const parent = PARENTS[feature];
+  if (parent && !isFeatureOn(shop, parent)) return false;
   return shop?.adminFeatures?.[feature] !== false && shop?.features?.[feature] !== false;
 }
 

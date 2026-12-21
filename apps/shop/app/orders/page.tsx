@@ -155,9 +155,9 @@ export default function OrdersPage() {
 
   const toggles = [
     ...(canSeeAmounts ? [{ on: onlyDue, set: setOnlyDue, label: t("orders.filterDue") }] : []),
-    { on: onlyUrgent, set: setOnlyUrgent, label: t("orders.filterUrgent") },
+    ...(on("orderPriority") ? [{ on: onlyUrgent, set: setOnlyUrgent, label: t("orders.filterUrgent") }] : []),
     { on: onlyOverdue, set: setOnlyOverdue, label: t("orders.filterOverdue") },
-    ...(Object.keys(staff).length > 1 ? [{ on: onlyMine, set: setOnlyMine, label: t("orders.filterMine") }] : []),
+    ...(on("orderAssignTailor") && Object.keys(staff).length > 1 ? [{ on: onlyMine, set: setOnlyMine, label: t("orders.filterMine") }] : []),
   ];
 
   return (
@@ -263,7 +263,7 @@ export default function OrdersPage() {
                     <th className="px-4 py-3">{t("orders.col.delivery")}</th>
                     {canSeeAmounts && <th className="px-4 py-3 text-right">{t("orders.col.total")}</th>}
                     {canSeeAmounts && <th className="px-4 py-3 text-right">{t("orders.col.due")}</th>}
-                    <th className="px-4 py-3">{t("order.assignedTo")}</th>
+                    {on("orderAssignTailor") && <th className="px-4 py-3">{t("order.assignedTo")}</th>}
                     <th className="px-4 py-3">{t("orders.col.status")}</th>
                     <th className="w-8 px-2 py-3" />
                   </tr>
@@ -315,6 +315,7 @@ export default function OrdersPage() {
                             )}
                           </td>
                         )}
+                        {on("orderAssignTailor") && (
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           {canCreate ? (
                             <AssigneeSelect
@@ -327,6 +328,7 @@ export default function OrdersPage() {
                             <span className="text-xs text-ink/60">{assignee ? assignee.name || assignee.email : t("common.unassigned")}</span>
                           )}
                         </td>
+                        )}
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           <StatusSelect order={order} onChange={(s) => void changeStatus(order, s)} />
                         </td>

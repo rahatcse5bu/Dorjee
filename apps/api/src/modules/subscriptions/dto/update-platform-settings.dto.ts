@@ -23,6 +23,13 @@ export class PlanSettingDto {
   @Max(1_000_000)
   priceBdt!: number;
 
+  // 0 means automatic: monthly price x months.
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  regularBdt?: number;
+
   @IsBoolean()
   active!: boolean;
 

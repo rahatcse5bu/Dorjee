@@ -463,20 +463,29 @@ export function NewOrderModal({
           }
           break;
         case "fabricSource":
-        case "fabric":
-        case "color":
-        case "style":
-          if (!on("orderFabricDetails")) off("details", t("item.fabricStyle"));
-          else if (a.kind === "fabricSource") {
+          if (!on("orderFabricSource")) off("source", t("item.fabricSource"));
+          else {
             patch({ fabricSource: a.value });
             say(`source:${at}`, t(`item.source.${a.value}`));
-          } else if (a.kind === "fabric") {
+          }
+          break;
+        case "fabric":
+          if (!on("orderFabricName")) off("fabric", t("item.fabric"));
+          else {
             patch({ fabric: a.text });
             say(`fabric:${at}`, `${t("item.fabric")}: ${a.text}`);
-          } else if (a.kind === "color") {
+          }
+          break;
+        case "color":
+          if (!on("orderFabricColor")) off("color", t("item.color"));
+          else {
             patch({ color: a.text });
             say(`color:${at}`, `${t("item.color")}: ${a.text}`);
-          } else {
+          }
+          break;
+        case "style":
+          if (!on("orderStyleNotes")) off("style", t("item.styleNotes"));
+          else {
             patch({ styleNotes: [item.styleNotes.trim(), a.text].filter(Boolean).join(", ") });
             say(`style:${at}`, `${t("item.styleNotes")}: ${a.text}`);
           }
@@ -733,12 +742,14 @@ export function NewOrderModal({
                     <Check className="h-4 w-4" />
                     {t("common.add")}
                   </button>
-                  <input
-                    className={`${inputClass} sm:col-span-3`}
-                    placeholder={`${t("common.address")} (${t("common.optional")})`}
-                    value={newCustomer.address}
-                    onChange={(e) => setNewCustomer((p) => ({ ...p, address: e.target.value }))}
-                  />
+                  {on("customerAddress") && (
+                    <input
+                      className={`${inputClass} sm:col-span-3`}
+                      placeholder={`${t("common.address")} (${t("common.optional")})`}
+                      value={newCustomer.address}
+                      onChange={(e) => setNewCustomer((p) => ({ ...p, address: e.target.value }))}
+                    />
+                  )}
                 </div>
               </div>
             ) : (

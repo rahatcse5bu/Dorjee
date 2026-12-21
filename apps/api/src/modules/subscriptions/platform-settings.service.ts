@@ -16,6 +16,8 @@ import { PlatformSettings, PlatformSettingsDocument } from "./schemas/platform-s
 
 export interface EffectivePlan extends Required<Plan> {
   active: boolean;
+  /** Set by an admin; 0 means automatic (monthly price x months). */
+  regularBdt: number;
 }
 
 export interface EffectiveSettings extends CustomerLimitSettings {
@@ -50,6 +52,7 @@ export class PlatformSettingsService {
         code: plan.code as string,
         months: plan.months as number,
         priceBdt: override?.priceBdt ?? plan.priceBdt,
+        regularBdt: override?.regularBdt ?? 0,
         active: override?.active ?? true,
         customerLimit: override?.customerLimit ?? plan.customerLimit,
         appCustomerLimit: override?.appCustomerLimit ?? plan.appCustomerLimit,
@@ -84,6 +87,7 @@ export class PlatformSettingsService {
         code: plan.code,
         months: plan.months,
         priceBdt: change?.priceBdt ?? plan.priceBdt,
+        regularBdt: change?.regularBdt ?? plan.regularBdt,
         active: change?.active ?? plan.active,
         customerLimit: change?.customerLimit ?? plan.customerLimit,
         appCustomerLimit: change?.appCustomerLimit ?? plan.appCustomerLimit,
@@ -123,11 +127,11 @@ export class PlatformSettingsService {
   /** Plans a shop can buy now, with the Send Money total (cash-out charge included). */
   async purchasablePlans() {
     const s = await this.get();
-    // A term's regular price is the monthly price for as many months, even while the monthly plan is hidden.
+    // Unless an admin set one, a term's regular price is the monthly price for as many months, even while the monthly plan is hidden.
     const monthly = s.plans.find((p) => p.months === 1)?.priceBdt ?? 0;
     return s.plans.filter((p) => p.active).map(({ active: _active, ...plan }) => ({
       ...plan,
-      regularBdt: Math.max(plan.priceBdt, monthly * plan.months),
+      regularBdt: Math.max(plan.priceBdt, plan.regularBdt || monthly * plan.months),
       ...payableFor(plan.priceBdt, s.cashoutPerThousand),
     }));
   }

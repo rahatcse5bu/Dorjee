@@ -9,6 +9,8 @@ interface PlanSetting {
   code: string;
   months: number;
   priceBdt: number;
+  /** 0 means automatic: monthly price x months. */
+  regularBdt: number;
   active: boolean;
   customerLimit: number;
   appCustomerLimit: number;
@@ -126,9 +128,10 @@ export default function SettingsPage() {
         {
           method: "PUT",
           body: JSON.stringify({
-            plans: settings.plans.map(({ code, priceBdt, active, customerLimit, appCustomerLimit }) => ({
+            plans: settings.plans.map(({ code, priceBdt, regularBdt, active, customerLimit, appCustomerLimit }) => ({
               code,
               priceBdt: Math.round(priceBdt),
+              regularBdt: Math.max(0, Math.round(regularBdt || 0)),
               active,
               customerLimit: Math.max(0, Math.round(customerLimit)),
               appCustomerLimit: Math.max(0, Math.round(appCustomerLimit)),
@@ -188,20 +191,30 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <Section icon={Tag} title="Subscription plans" description="Prices shops pay. Turning a plan off hides it from new purchases; shops already on it keep it.">
+          <Section icon={Tag} title="Subscription plans" description="Regular is shown struck through; Price is what shops pay. Leave Regular empty for monthly price × months. Turning a plan off hides it from new purchases; shops already on it keep it.">
             {settings.plans.map((plan) => {
-              const saving = monthly * plan.months - plan.priceBdt;
+              const auto = monthly * plan.months;
+              const saving = (plan.regularBdt || auto) - plan.priceBdt;
+              const discount = saving > 0 ? `shops see "Save ৳${saving}"` : saving < 0 ? "regular is below the price, so no discount shows" : "no discount shown";
               return (
                 <Row
                   key={plan.code}
                   label={PLAN_NAMES[plan.code] ?? plan.code}
-                  hint={
-                    plan.months > 1
-                      ? `৳${Math.round(plan.priceBdt / plan.months)} / month${saving > 0 ? ` · saves ৳${saving} vs monthly` : ""}`
-                      : "Base monthly price"
-                  }
+                  hint={`${plan.months > 1 ? `৳${Math.round(plan.priceBdt / plan.months)} / month` : "Base monthly price"} · ${discount}`}
                 >
-                  <span className="text-xs text-slate-400">৳</span>
+                  <span className="text-xs text-slate-400">Regular ৳</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    placeholder={String(auto)}
+                    value={plan.regularBdt || ""}
+                    disabled={locked}
+                    onChange={(e) => setPlan(plan.code, { regularBdt: Number(e.target.value) })}
+                    className={`${inputClass} w-24`}
+                    aria-label={`${PLAN_NAMES[plan.code]} regular price`}
+                  />
+                  <span className="text-xs text-slate-400">Price ৳</span>
                   <input
                     type="number"
                     min={1}
@@ -210,7 +223,7 @@ export default function SettingsPage() {
                     value={plan.priceBdt}
                     disabled={locked}
                     onChange={(e) => setPlan(plan.code, { priceBdt: Number(e.target.value) })}
-                    className={`${inputClass} w-28`}
+                    className={`${inputClass} w-24`}
                     aria-label={`${PLAN_NAMES[plan.code]} price`}
                   />
                   <Toggle label={`${PLAN_NAMES[plan.code]} available`} checked={plan.active} disabled={locked} onChange={(v) => setPlan(plan.code, { active: v })} />

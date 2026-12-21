@@ -29,7 +29,7 @@ const SECTIONS: Array<{
 }> = [
   { key: "stockCategories", kind: "cat", title: "lists.categories", hint: "lists.categoriesHint", defaults: MATERIAL_CATEGORIES, feature: "inventory", min: 1 },
   { key: "stockUnits", kind: "unit", title: "lists.units", hint: "lists.unitsHint", defaults: MATERIAL_UNITS, feature: "inventory", min: 1 },
-  { key: "fabricNames", title: "lists.fabrics", hint: "lists.fabricsHint", defaults: FABRIC_SUGGESTIONS, feature: "orderFabricDetails", min: 0 },
+  { key: "fabricNames", title: "lists.fabrics", hint: "lists.fabricsHint", defaults: FABRIC_SUGGESTIONS, feature: "orderFabricName", min: 0 },
 ];
 type Section = (typeof SECTIONS)[number];
 

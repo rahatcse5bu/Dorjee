@@ -13,7 +13,7 @@ interface Plan {
   code: string;
   months: number;
   priceBdt: number;
-  /** Monthly price × months, from the API. */
+  /** Set in admin, else monthly price × months; from the API. */
   regularBdt?: number;
   chargeBdt?: number;
   payableBdt?: number;

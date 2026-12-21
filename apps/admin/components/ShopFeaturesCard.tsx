@@ -20,9 +20,9 @@ const GROUPS = [
     ],
   },
   {
-    title: "New order form",
+    title: "Order fields",
     items: [
-      { key: "orderPriority", label: "Priority", hint: "Off: normal" },
+      { key: "orderPriority", label: "Priority", hint: "Off: normal; no urgent filter" },
       { key: "orderDeliveryDate", label: "Delivery date", hint: "Off: the shop's default delivery time" },
       { key: "orderAssignTailor", label: "Assign tailor", hint: "Off: unassigned" },
       { key: "orderNotes", label: "Notes", hint: "Off: none" },
@@ -31,9 +31,14 @@ const GROUPS = [
       { key: "orderQuantity", label: "Quantity", hint: "Off: 1 piece" },
       { key: "orderFabricPrice", label: "Fabric price", hint: "Off: making charge only" },
       { key: "orderMeasurementType", label: "Measurement type", hint: "Off: taken from the body" },
-      { key: "orderFabricDetails", label: "Fabric & style", hint: "Off: none" },
+      { key: "orderFabricDetails", label: "Fabric & style", hint: "Off: none of the four below" },
+      { key: "orderFabricSource", label: "Fabric from", hint: "Off: customer's or shop's isn't asked", parent: "orderFabricDetails" },
+      { key: "orderFabricName", label: "Fabric name", hint: "Off: none", parent: "orderFabricDetails" },
+      { key: "orderFabricColor", label: "Colour", hint: "Off: none", parent: "orderFabricDetails" },
+      { key: "orderStyleNotes", label: "Style notes", hint: "Off: none", parent: "orderFabricDetails" },
       { key: "orderSaveToProfile", label: "\"Save to profile\" tick box", hint: "Off: always saved" },
       { key: "orderVoice", label: "Voice entry", hint: "Off: no mic button on the order form" },
+      { key: "customerAddress", label: "Customer address", hint: "Off: not asked for new customers" },
     ],
   },
 ] as const;
