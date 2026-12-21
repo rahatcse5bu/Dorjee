@@ -36,6 +36,8 @@ interface Plan {
   code: string;
   months: number;
   priceBdt: number;
+  /** Monthly price × months, from the API. */
+  regularBdt?: number;
   customerLimit?: number;
   appCustomerLimit?: number;
 }
@@ -291,7 +293,8 @@ export default function HomePage() {
           <div className="mx-auto mt-10 grid max-w-6xl grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {plans.map((plan) => {
               const best = plan.code === bestValue.code && plan.months > 1;
-              const saving = monthlyPrice * plan.months - plan.priceBdt;
+              const regular = plan.regularBdt ?? monthlyPrice * plan.months;
+              const saving = regular - plan.priceBdt;
               return (
                 <div
                   key={plan.code}
@@ -305,7 +308,16 @@ export default function HomePage() {
                     </span>
                   )}
                   <p className="text-sm font-semibold uppercase tracking-wider text-ink/55">{period(plan.months)}</p>
-                  <p className="mt-2 text-2xl font-bold text-ink sm:mt-3 sm:text-4xl">{money(plan.priceBdt)}</p>
+                  {/* The regular price, struck through; the empty line on Monthly keeps the cards aligned. */}
+                  <p className="mt-1 h-5 text-sm text-ink/40 line-through sm:mt-2">
+                    {saving > 0 && (
+                      <>
+                        <span className="sr-only">{t("sub.regular")}: </span>
+                        {money(regular)}
+                      </>
+                    )}
+                  </p>
+                  <p className="text-2xl font-bold text-ink sm:text-4xl">{money(plan.priceBdt)}</p>
                   <p className="mt-1 text-xs text-ink/55 sm:text-sm">
                     {plan.months === 1 ? t("home.perMonth") : t("sub.monthlyEq", { amount: money(Math.round(plan.priceBdt / plan.months)) })}
                   </p>

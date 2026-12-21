@@ -13,6 +13,8 @@ interface Plan {
   code: string;
   months: number;
   priceBdt: number;
+  /** Monthly price × months, from the API. */
+  regularBdt?: number;
   chargeBdt?: number;
   payableBdt?: number;
   customerLimit?: number;
@@ -460,7 +462,9 @@ export default function SubscriptionPage() {
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" role="radiogroup">
             {plans.map((plan) => {
               const on = plan.code === selected.code;
-              const saving = monthlyPrice * plan.months - plan.priceBdt;
+              // Struck through: the regular price; the big one is the term's price, or lower still with a coupon.
+              const regular = Math.max(plan.regularBdt ?? monthlyPrice * plan.months, plan.priceBdt);
+              const saving = regular - priceOf(plan);
               return (
                 <button
                   key={plan.code}
@@ -489,7 +493,12 @@ export default function SubscriptionPage() {
                   </span>
                   <span className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
                     <span className="text-xl font-bold text-ink">{money(priceOf(plan))}</span>
-                    {couponPlan(plan.code) && <span className="text-sm text-ink/40 line-through">{money(plan.priceBdt)}</span>}
+                    {saving > 0 && (
+                      <span className="text-sm text-ink/40 line-through">
+                        <span className="sr-only">{t("sub.regular")}: </span>
+                        {money(regular)}
+                      </span>
+                    )}
                   </span>
                   <span className="block text-xs text-ink/55">
                     {t("sub.monthlyEq", { amount: money(Math.round(priceOf(plan) / plan.months)) })}

@@ -123,7 +123,13 @@ export class PlatformSettingsService {
   /** Plans a shop can buy now, with the Send Money total (cash-out charge included). */
   async purchasablePlans() {
     const s = await this.get();
-    return s.plans.filter((p) => p.active).map(({ active: _active, ...plan }) => ({ ...plan, ...payableFor(plan.priceBdt, s.cashoutPerThousand) }));
+    // A term's regular price is the monthly price for as many months, even while the monthly plan is hidden.
+    const monthly = s.plans.find((p) => p.months === 1)?.priceBdt ?? 0;
+    return s.plans.filter((p) => p.active).map(({ active: _active, ...plan }) => ({
+      ...plan,
+      regularBdt: Math.max(plan.priceBdt, monthly * plan.months),
+      ...payableFor(plan.priceBdt, s.cashoutPerThousand),
+    }));
   }
 
   /** The plan to charge for a new payment; hidden plans can't be bought. */
