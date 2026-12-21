@@ -26,6 +26,13 @@ export class SubscriptionsService {
     return { ...access, backupEnabled: !!shop?.backupEnabled };
   }
 
+  /** Adds Market customers to a shop's limit, or takes them back (negative) after a refund, never below 0. */
+  async addExtraCustomers(shopId: string, qty: number) {
+    await this.shopModel.updateOne({ _id: shopId }, [
+      { $set: { extraCustomers: { $max: [0, { $add: [{ $ifNull: ["$extraCustomers", 0] }, qty] }] } } },
+    ]);
+  }
+
   upsertTrial(shopId: string, trialEndsAt: Date) {
     return this.subscriptionModel
       .findOneAndUpdate(

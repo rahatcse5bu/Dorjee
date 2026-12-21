@@ -89,6 +89,7 @@ export function moduleForPath(pathname: string): PermissionModule | null {
     ["/cloth-types", "catalog"],
     ["/settings", "settings"],
     ["/subscription", "subscription"],
+    ["/market", "subscription"],
     ["/reports", "reports"],
     ["/stock", "inventory"],
   ];

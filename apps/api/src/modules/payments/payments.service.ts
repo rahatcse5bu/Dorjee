@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
-import { normalizePlanCode, payableFor, Plan } from "../subscriptions/plans";
+import { CustomerLimitsService } from "../customers/customer-limits.service";
+import { ADDON_CODE, normalizePlanCode, payableFor, Plan } from "../subscriptions/plans";
 import { CouponsService } from "../coupons/coupons.service";
 import { PlatformSettingsService } from "../subscriptions/platform-settings.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
@@ -30,6 +31,14 @@ function safeReturnOrigin(origin?: string) {
   return allowed[0];
 }
 
+interface PurchaseRequest {
+  shopId: string;
+  planCode?: string;
+  couponCode?: string;
+  /** Set when buying extra customers from the Market instead of a plan. */
+  extraCustomers?: number;
+}
+
 export type BkashOutcome = "success" | "failure" | "cancel";
 
 @Injectable()
@@ -42,7 +51,41 @@ export class PaymentsService {
     private readonly bkash: BkashService,
     private readonly settings: PlatformSettingsService,
     private readonly coupons: CouponsService,
+    private readonly limits: CustomerLimitsService,
   ) {}
+
+  /** What the Dorjee Market sells, and what this shop already has. */
+  async market(shopId: string) {
+    const [packs, usage, access] = await Promise.all([
+      this.settings.purchasablePacks(),
+      this.limits.usage(shopId),
+      this.subscriptionsService.getAccess(shopId),
+    ]);
+    return { packs, usage, canBuy: !access.locked && access.status !== "trial" };
+  }
+
+  /** What a payment buys and its price, always from our own settings, never from the client. */
+  private async purchase({ shopId, planCode, couponCode, extraCustomers }: PurchaseRequest) {
+    if (extraCustomers) {
+      if (couponCode) throw new BadRequestException("Coupons can't be used on add-ons");
+      const { usage, canBuy } = await this.market(shopId);
+      if (!canBuy) throw new BadRequestException("Add-ons need an active paid plan");
+      if (usage.customers.limit === 0) throw new BadRequestException("Your shop already has no customer limit");
+      const pack = await this.settings.packForPurchase(extraCustomers);
+      return { planCode: ADDON_CODE, months: 0, amountBdt: pack.priceBdt, extraCustomers: pack.qty };
+    }
+    const plan = await this.settings.planForPurchase(planCode);
+    const { amountBdt, coupon } = await this.priced(shopId, plan, couponCode);
+    if (amountBdt <= 0) throw new BadRequestException("This coupon makes the plan free. Activate it without paying.");
+    return { planCode: plan.code, months: plan.months, amountBdt, ...coupon };
+  }
+
+  /** Gives the shop what an approved payment bought. */
+  private async deliver(payment: Payment) {
+    if (payment.extraCustomers) return this.subscriptionsService.addExtraCustomers(payment.shopId, payment.extraCustomers);
+    await this.subscriptionsService.activate(payment.shopId, this.paidPlan(payment));
+    await this.coupons.recordUse(payment.couponCode);
+  }
 
   /** A plan's price for this shop, with the coupon taken off when one is given. */
   private async priced(shopId: string, plan: Plan, couponCode?: string) {
@@ -63,23 +106,19 @@ export class PaymentsService {
   }
 
   /**
-   * Starts a bKash checkout for a plan and returns the bKash page to send the user to.
-   * The amount is the plan price (no cash-out charge: the money goes to a merchant account).
+   * Starts a bKash checkout for a plan or add-on and returns the bKash page to send the user to.
+   * The amount is the list price (no cash-out charge: the money goes to a merchant account).
    */
-  async createBkash(payload: { shopId: string; planCode?: string; couponCode?: string; returnOrigin?: string; callbackURL: string }) {
+  async createBkash(payload: PurchaseRequest & { returnOrigin?: string; callbackURL: string }) {
     const { bkashOnline } = await this.settings.get();
     if (!bkashOnline || !this.bkash.enabled) throw new ServiceUnavailableException("bKash online payment is turned off");
-    const plan = await this.settings.planForPurchase(payload.planCode);
-    const { amountBdt, coupon } = await this.priced(payload.shopId, plan, payload.couponCode);
-    if (amountBdt <= 0) throw new BadRequestException("This coupon makes the plan free. Activate it without paying.");
+    const bought = await this.purchase(payload);
+    const { amountBdt } = bought;
     const payment = await this.paymentModel.create({
       shopId: payload.shopId,
       subscriptionId: payload.shopId,
       method: "bkash_online",
-      planCode: plan.code,
-      months: plan.months,
-      amountBdt,
-      ...coupon,
+      ...bought,
       chargeBdt: 0,
       payableBdt: amountBdt,
       returnOrigin: safeReturnOrigin(payload.returnOrigin),
@@ -114,14 +153,14 @@ export class PaymentsService {
 
   /**
    * bKash sends the user's browser here after checkout. Nothing in the URL is
-   * trusted: the payment is executed (or looked up) on bKash's side, and the plan
-   * is activated only when bKash reports it Completed for the expected amount.
+   * trusted: the payment is executed (or looked up) on bKash's side, and what it
+   * bought is delivered only when bKash reports it Completed for the expected amount.
    * Returns where to send the user next.
    */
   async completeBkash(paymentID: string | undefined, status: string | undefined) {
     const payment = paymentID ? await this.paymentModel.findOne({ bkashPaymentId: paymentID, method: "bkash_online" }) : null;
     const back = (outcome: BkashOutcome, extra: Record<string, string> = {}) => {
-      const url = new URL("/subscription", payment?.returnOrigin ?? allowedOrigins()[0]);
+      const url = new URL(payment?.extraCustomers ? "/market" : "/subscription", payment?.returnOrigin ?? allowedOrigins()[0]);
       url.searchParams.set("bkash", outcome);
       for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, value);
       return url.toString();
@@ -190,19 +229,12 @@ export class PaymentsService {
         reviewNote: "Paid via bKash checkout",
       },
     );
-    await this.subscriptionsService.activate(payment.shopId, this.paidPlan(payment));
-    await this.coupons.recordUse(payment.couponCode);
+    await this.deliver(payment);
     return back("success", { trx: result.trxID ?? "" });
   }
 
-  async createManual(payload: {
-    shopId: string;
-    senderNumber: string;
-    transactionId: string;
-    planCode?: string;
-    couponCode?: string;
-  }) {
-    // One bKash transaction can only pay for one plan (a rejected one may be resubmitted).
+  async createManual(payload: PurchaseRequest & { senderNumber: string; transactionId: string }) {
+    // One bKash transaction can only pay for one thing (a rejected one may be resubmitted).
     const used = await this.paymentModel.exists({
       transactionId: payload.transactionId,
       status: { $ne: "rejected" },
@@ -212,19 +244,14 @@ export class PaymentsService {
     }
     const settings = await this.settings.get();
     if (!settings.manualPaymentEnabled) throw new BadRequestException("Manual bKash payment is turned off. Please pay online.");
-    // The price always comes from the plan, never from the client.
-    const plan = await this.settings.planForPurchase(payload.planCode);
-    const { amountBdt, coupon } = await this.priced(payload.shopId, plan, payload.couponCode);
-    if (amountBdt <= 0) throw new BadRequestException("This coupon makes the plan free. Activate it without paying.");
-    const { couponCode: _typed, ...rest } = payload;
+    const bought = await this.purchase(payload);
     return this.paymentModel.create({
-      ...rest,
+      shopId: payload.shopId,
+      senderNumber: payload.senderNumber,
+      transactionId: payload.transactionId,
       method: "bkash_manual",
-      planCode: plan.code,
-      months: plan.months,
-      amountBdt,
-      ...coupon,
-      ...payableFor(amountBdt, settings.cashoutPerThousand),
+      ...bought,
+      ...payableFor(bought.amountBdt, settings.cashoutPerThousand),
       subscriptionId: payload.shopId,
       status: "pending",
     });
@@ -290,8 +317,7 @@ export class PaymentsService {
     payment.reviewNote = note;
     await payment.save();
 
-    await this.subscriptionsService.activate(payment.shopId, this.paidPlan(payment));
-    await this.coupons.recordUse(payment.couponCode);
+    await this.deliver(payment);
 
     return payment.toObject();
   }
@@ -299,7 +325,7 @@ export class PaymentsService {
   /**
    * Refunds an approved payment. bKash checkout payments go back through the
    * bKash refund API; manual Send Money payments are refunded by hand and only
-   * recorded here. A full refund also removes the plan's months.
+   * recorded here. A full refund also takes back the plan's months or the add-on.
    */
   async refund(paymentId: string, by: string, input: { amountBdt?: number; reason: string; refundTrxId?: string }) {
     const payment = await this.paymentModel.findById(paymentId);
@@ -336,7 +362,7 @@ export class PaymentsService {
             trxID: payment.transactionId!,
             amount,
             reason: input.reason,
-            sku: `${payment.planCode}-${payment.months}m`,
+            sku: payment.extraCustomers ? `CUSTOMERS-${payment.extraCustomers}` : `${payment.planCode}-${payment.months}m`,
           });
         } catch (error) {
           this.logger.warn(`bKash refund errored for ${payment.bkashPaymentId}: ${(error as Error).message}`);
@@ -377,7 +403,8 @@ export class PaymentsService {
         },
         { new: true },
       );
-      if (full) await this.subscriptionsService.revoke(payment.shopId, payment.months);
+      if (full && payment.extraCustomers) await this.subscriptionsService.addExtraCustomers(payment.shopId, -payment.extraCustomers);
+      else if (full) await this.subscriptionsService.revoke(payment.shopId, payment.months);
       return updated!.toObject();
     } finally {
       await this.paymentModel.updateOne({ _id: payment._id }, { refundLock: false });

@@ -137,6 +137,11 @@ export default function CustomersPage() {
               {t("limits.viewPlans")}
             </Link>
           )}
+          {usage && !usage.trial && can("subscription", "manage") && (
+            <Link href="/market" className="ml-1.5 font-semibold underline">
+              {t("limits.market")}
+            </Link>
+          )}
         </Alert>
       )}
 

@@ -8,6 +8,8 @@ export interface LimitUsage {
 export interface CustomerUsage {
   trial: boolean;
   planCode?: string | null;
+  /** Bought in the Dorjee Market; already included in customers.limit. */
+  extraCustomers?: number;
   customers: LimitUsage;
   appCustomers: LimitUsage;
 }

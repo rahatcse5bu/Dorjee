@@ -28,6 +28,21 @@ export class PlanSetting {
   appCustomerLimit?: number;
 }
 
+@Schema({ _id: false })
+export class CustomerPackSetting {
+  @Prop({ required: true })
+  qty!: number;
+
+  @Prop({ required: true })
+  priceBdt!: number;
+
+  @Prop({ default: 0 })
+  regularBdt!: number;
+
+  @Prop({ default: false })
+  active!: boolean;
+}
+
 export type PlatformSettingsDocument = HydratedDocument<PlatformSettings>;
 
 /** Platform-wide settings edited from the admin app. There is one document, key "platform". */
@@ -38,6 +53,10 @@ export class PlatformSettings {
 
   @Prop({ type: [SchemaFactory.createForClass(PlanSetting)], default: [] })
   plans!: PlanSetting[];
+
+  // Missing means the suggested packs; an emptied list sells none.
+  @Prop({ type: [SchemaFactory.createForClass(CustomerPackSetting)], default: undefined })
+  customerPacks?: CustomerPackSetting[];
 
   /** Free trial length for newly registered shops. */
   @Prop({ default: 7 })

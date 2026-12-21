@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { AlertCircle, AlertTriangle, CheckCircle, Clock, CreditCard, Loader2, MessageCircle, Settings, Smartphone, Tag, Users } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle, Clock, CreditCard, Loader2, MessageCircle, Plus, Settings, Smartphone, Store, Tag, Trash2, Users } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { getAdminToken, getAdminUser } from "../../lib/auth";
 
@@ -16,8 +16,17 @@ interface PlanSetting {
   appCustomerLimit: number;
 }
 
+interface CustomerPack {
+  qty: number;
+  priceBdt: number;
+  /** 0 shows no struck-through price. */
+  regularBdt: number;
+  active: boolean;
+}
+
 interface PlatformSettings {
   plans: PlanSetting[];
+  customerPacks: CustomerPack[];
   trialDays: number;
   graceDays: number;
   bkashNumber: string;
@@ -117,6 +126,10 @@ export default function SettingsPage() {
     setSettings((prev) => (prev ? { ...prev, plans: prev.plans.map((p) => (p.code === code ? { ...p, ...change } : p)) } : prev));
   }
 
+  function setPack(index: number, change: Partial<CustomerPack>) {
+    setSettings((prev) => (prev ? { ...prev, customerPacks: prev.customerPacks.map((p, i) => (i === index ? { ...p, ...change } : p)) } : prev));
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!settings) return;
@@ -136,6 +149,7 @@ export default function SettingsPage() {
               customerLimit: Math.max(0, Math.round(customerLimit)),
               appCustomerLimit: Math.max(0, Math.round(appCustomerLimit)),
             })),
+            customerPacks: settings.customerPacks.map((p) => ({ ...p, regularBdt: p.regularBdt || 0 })),
             trialDays: settings.trialDays,
             graceDays: settings.graceDays,
             bkashNumber: settings.bkashNumber.trim(),
@@ -230,6 +244,66 @@ export default function SettingsPage() {
                 </Row>
               );
             })}
+          </Section>
+
+          <Section
+            icon={Store}
+            title="Dorjee Market: extra customers"
+            description="Packs shops buy once, on top of their plan's customer limit. Only packs switched on are on sale. AI scans and Messages show as Coming soon."
+          >
+            {settings.customerPacks.map((pack, i) => {
+              const off = pack.regularBdt - pack.priceBdt;
+              const input = (field: "qty" | "priceBdt" | "regularBdt", label: string, max: number) => (
+                <label className="flex items-center gap-1.5 text-xs text-slate-400">
+                  {label}
+                  <input
+                    type="number"
+                    min={field === "regularBdt" ? 0 : 1}
+                    max={max}
+                    step={1}
+                    required={field !== "regularBdt"}
+                    placeholder={field === "regularBdt" ? "none" : undefined}
+                    value={pack[field] || ""}
+                    disabled={locked}
+                    onChange={(e) => setPack(i, { [field]: Number(e.target.value) })}
+                    className={`${inputClass} w-24`}
+                  />
+                </label>
+              );
+              return (
+                <Row
+                  key={i}
+                  label={`+${pack.qty.toLocaleString()} customers`}
+                  hint={!pack.active ? "Not on sale" : off > 0 ? `On sale · shops see "Save ৳${off}"` : "On sale"}
+                >
+                  {input("qty", "Customers", 100000)}
+                  {input("regularBdt", "Regular ৳", 1000000)}
+                  {input("priceBdt", "Price ৳", 1000000)}
+                  <Toggle label={`+${pack.qty} customers on sale`} checked={pack.active} disabled={locked} onChange={(v) => setPack(i, { active: v })} />
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => set("customerPacks", settings.customerPacks.filter((_, n) => n !== i))}
+                    aria-label={`Remove +${pack.qty} customers`}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </Row>
+              );
+            })}
+            {canEdit && (
+              <div className="px-5 py-3">
+                <button
+                  type="button"
+                  disabled={locked || settings.customerPacks.length >= 20}
+                  onClick={() => set("customerPacks", [...settings.customerPacks, { qty: 0, priceBdt: 0, regularBdt: 0, active: false }])}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:text-sky-800 disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4" /> Add pack
+                </button>
+              </div>
+            )}
           </Section>
 
           <Section icon={Clock} title="Trial & grace" description="How long new shops try Dorjee free, and how long a paid shop keeps working after its billing date.">

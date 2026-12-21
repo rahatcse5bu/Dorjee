@@ -37,12 +37,16 @@ export class Payment {
   @Prop({ required: true, default: 500 })
   amountBdt!: number;
 
-  // The plan this payment buys; see subscriptions/plans.ts.
+  // The plan this payment buys; see subscriptions/plans.ts. "ADDON" with 0 months for Market add-ons.
   @Prop({ required: true, default: "MONTHLY" })
   planCode!: string;
 
   @Prop({ required: true, default: 1 })
   months!: number;
+
+  // Market add-on: how many extra customers this payment buys.
+  @Prop()
+  extraCustomers?: number;
 
   // bkash_online: paid through the bKash checkout page and confirmed by bKash, no review needed.
   // coupon: a 100% coupon activated the plan with nothing to pay.

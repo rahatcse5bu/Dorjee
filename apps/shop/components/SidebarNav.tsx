@@ -14,6 +14,7 @@ import {
   Package,
   Scissors,
   Settings2,
+  Store,
   UserCog,
   Users,
 } from "lucide-react";
@@ -51,6 +52,7 @@ const setupNav: NavItem[] = [
   { href: "/cloth-types", label: "nav.clothTypes", icon: Scissors, module: "catalog" },
   { href: "/settings", label: "nav.settings", icon: Settings2, module: "settings" },
   { href: "/subscription", label: "nav.subscription", icon: CreditCard, module: "subscription" },
+  { href: "/market", label: "nav.market", icon: Store, module: "subscription" },
   { href: "/backup", label: "nav.backup", icon: DatabaseBackup, ownerOnly: true, needsBackup: true },
 ];
 

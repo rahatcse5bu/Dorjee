@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from "class-validator";
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, Min } from "class-validator";
 import { PLAN_CODES, PlanCode } from "../../subscriptions/plans";
 
 export class CreateManualPaymentDto {
@@ -29,4 +29,10 @@ export class CreateManualPaymentDto {
   @IsString()
   @MaxLength(30)
   couponCode?: string;
+
+  /** Buys this many extra customers from the Market instead of a plan. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  extraCustomers?: number;
 }

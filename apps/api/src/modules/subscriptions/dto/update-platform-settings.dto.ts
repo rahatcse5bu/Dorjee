@@ -1,6 +1,7 @@
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
@@ -48,7 +49,37 @@ export class PlanSettingDto {
   appCustomerLimit?: number;
 }
 
+export class CustomerPackDto {
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  qty!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  priceBdt!: number;
+
+  // 0 means no struck-through price.
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  regularBdt!: number;
+
+  @IsBoolean()
+  active!: boolean;
+}
+
 export class UpdatePlatformSettingsDto {
+  // Packs are bought by size, so each size may appear once.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique((pack: CustomerPackDto) => pack?.qty, { message: "Each customer pack needs a different size" })
+  @ValidateNested({ each: true })
+  @Type(() => CustomerPackDto)
+  customerPacks?: CustomerPackDto[];
+
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(PLAN_CODES.length)

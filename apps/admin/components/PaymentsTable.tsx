@@ -34,7 +34,8 @@ export function methodLabel(method: string) {
           : method;
 }
 
-export function planLabel(months = 1) {
+export function planLabel(months = 1, extraCustomers?: number) {
+  if (extraCustomers) return `+${extraCustomers.toLocaleString()} customers`;
   return months === 12 ? "1 year" : months === 1 ? "1 month" : `${months} months`;
 }
 
@@ -83,7 +84,7 @@ export default function PaymentsTable({
                 <span className="text-slate-700">{methodLabel(p.method)}</span>
                 {p.senderNumber && <span className="block font-mono text-xs text-slate-400">{p.senderNumber}</span>}
               </td>
-              <td className="px-5 py-3.5 whitespace-nowrap text-slate-700">{planLabel(p.months)}</td>
+              <td className="px-5 py-3.5 whitespace-nowrap text-slate-700">{planLabel(p.months, p.extraCustomers)}</td>
               <td className="px-5 py-3.5 whitespace-nowrap">
                 <span className="font-semibold text-slate-800">৳{paidAmount(p).toLocaleString()}</span>
                 {!!p.refundedBdt && <span className="block text-xs font-medium text-violet-700">−৳{p.refundedBdt.toLocaleString()} refunded</span>}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CreditCard, AlertCircle, CheckCircle, XCircle, Clock, History } from "lucide-react";
-import PaymentsTable, { AdminPayment } from "../../components/PaymentsTable";
+import PaymentsTable, { AdminPayment, planLabel } from "../../components/PaymentsTable";
 import RefundDialog from "../../components/RefundDialog";
 import { apiRequest } from "../../lib/api";
 import { getAdminToken, getAdminUser } from "../../lib/auth";
@@ -17,13 +17,10 @@ interface Payment {
   payableBdt?: number;
   senderNumber?: string;
   months?: number;
+  extraCustomers?: number;
   transactionId: string;
   status: string;
   createdAt: string;
-}
-
-function planLabel(months = 1) {
-  return months === 12 ? "1 year" : months === 1 ? "1 month" : `${months} months`;
 }
 
 export default function PaymentsPage() {
@@ -162,7 +159,7 @@ export default function PaymentsPage() {
                       <span className="mt-1 block font-mono text-xs text-slate-700">{payment.senderNumber}</span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-slate-700 whitespace-nowrap">{planLabel(payment.months)}</td>
+                  <td className="px-6 py-4 text-slate-700 whitespace-nowrap">{planLabel(payment.months, payment.extraCustomers)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="font-semibold text-slate-800">৳{(payment.payableBdt ?? payment.amountBdt).toLocaleString()}</span>
                     {!!payment.chargeBdt && (

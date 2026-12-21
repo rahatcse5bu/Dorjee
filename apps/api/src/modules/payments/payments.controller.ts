@@ -33,7 +33,16 @@ export class PaymentsController {
       transactionId: payload.transactionId,
       planCode: payload.planCode,
       couponCode: payload.couponCode || undefined,
+      extraCustomers: payload.extraCustomers,
     });
+  }
+
+  /** Dorjee Market: add-ons on sale and what the shop already has. */
+  @Get("shops/:shopId/market")
+  @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+  @RequirePermission(["subscription", "view"])
+  market(@Param("shopId") shopId: string) {
+    return this.paymentsService.market(shopId);
   }
 
   /** Activates a plan with a coupon that makes it free (nothing to pay). */
@@ -55,6 +64,7 @@ export class PaymentsController {
       shopId,
       planCode: payload.planCode,
       couponCode: payload.couponCode || undefined,
+      extraCustomers: payload.extraCustomers,
       returnOrigin: payload.returnOrigin ?? req.get("origin"),
       callbackURL: bkashCallbackUrl(req),
     });

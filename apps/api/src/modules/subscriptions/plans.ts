@@ -17,6 +17,25 @@ export interface Plan {
   appCustomerLimit?: number;
 }
 
+/** Extra customers sold once in the Dorjee Market, on top of the plan's limit. */
+export interface CustomerPack {
+  qty: number;
+  priceBdt: number;
+  /** Struck-through price; 0 shows no discount. */
+  regularBdt: number;
+  active: boolean;
+}
+
+/** Suggestions only: off sale until an admin checks the prices and turns them on. */
+export const DEFAULT_CUSTOMER_PACKS: CustomerPack[] = [
+  { qty: 500, priceBdt: 300, regularBdt: 0, active: false },
+  { qty: 1000, priceBdt: 500, regularBdt: 0, active: false },
+  { qty: 5000, priceBdt: 2000, regularBdt: 0, active: false },
+];
+
+/** planCode of a payment that buys a Market add-on instead of a plan. */
+export const ADDON_CODE = "ADDON";
+
 /** Defaults used until an admin saves settings. */
 export const DEFAULT_PAYMENT_SETTINGS = {
   bkashNumber: process.env.BKASH_NUMBER ?? "01793278360",

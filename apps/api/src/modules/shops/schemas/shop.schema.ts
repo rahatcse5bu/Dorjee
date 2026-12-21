@@ -69,6 +69,10 @@ export class Shop {
   @Prop({ type: Number, default: null })
   appCustomerLimitOverride?: number | null;
 
+  // Customers bought in the Dorjee Market (or given by an admin), on top of whichever limit applies.
+  @Prop({ type: Number, default: 0 })
+  extraCustomers?: number;
+
   // Backup download and restore are off until a Dorjee admin turns them on for this shop.
   @Prop({ type: Boolean, default: false })
   backupEnabled!: boolean;

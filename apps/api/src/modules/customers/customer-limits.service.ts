@@ -20,6 +20,8 @@ export interface CustomerUsage {
   trial: boolean;
   /** The active package code (e.g. MONTHLY, YEARLY) when not on trial; null during trial. */
   planCode: string | null;
+  /** Bought in the Dorjee Market; already included in customers.limit. */
+  extraCustomers: number;
   customers: LimitUsage;
   appCustomers: LimitUsage;
 }
@@ -44,7 +46,7 @@ export class CustomerLimitsService {
     const [settings, access, shop, customers, appCustomers] = await Promise.all([
       this.settings.get(),
       this.subscriptions.getAccess(shopId),
-      isValidObjectId(shopId) ? this.shopModel.findById(shopId).select("customerLimitOverride appCustomerLimitOverride").lean() : null,
+      isValidObjectId(shopId) ? this.shopModel.findById(shopId).select("customerLimitOverride appCustomerLimitOverride extraCustomers").lean() : null,
       this.customerModel.countDocuments({ shopId }),
       this.customerModel.countDocuments({ shopId, accountId: { $nin: [null, ""] } }),
     ]);
@@ -57,10 +59,14 @@ export class CustomerLimitsService {
       override !== null && override !== undefined
         ? { limit: override, source: "shop" }
         : { limit: trial ? trialValue : paid, source: "platform" };
+    const extraCustomers = shop?.extraCustomers ?? 0;
+    const base = pick(shop?.customerLimitOverride, paidCustomers, settings.trialCustomerLimit);
     return {
       trial,
       planCode,
-      customers: { used: customers, ...pick(shop?.customerLimitOverride, paidCustomers, settings.trialCustomerLimit) },
+      extraCustomers,
+      // No limit (0) stays no limit.
+      customers: { used: customers, ...base, limit: base.limit > 0 ? base.limit + extraCustomers : 0 },
       appCustomers: {
         used: appCustomers,
         ...pick(shop?.appCustomerLimitOverride, paidAppCustomers, settings.trialAppCustomerLimit),
@@ -79,8 +85,8 @@ export class CustomerLimitsService {
     const room = Math.max(customers.limit - customers.used, 0);
     const scope = trial ? " for the free trial" : customers.source === "platform" ? " for your current plan" : "";
     const action =
-      !trial && customers.source === "platform"
-        ? "Upgrade your plan or contact Dorjee support to raise it."
+      !trial
+        ? "Get more in Dorjee Market, upgrade your plan, or contact Dorjee support."
         : "Contact Dorjee support to raise it.";
     throw new HttpException(
       {

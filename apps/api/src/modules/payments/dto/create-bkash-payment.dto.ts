@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from "class-validator";
 import { PLAN_CODES, PlanCode } from "../../subscriptions/plans";
 
 export class CreateBkashPaymentDto {
@@ -20,4 +20,10 @@ export class CreateBkashPaymentDto {
   @IsString()
   @MaxLength(30)
   couponCode?: string;
+
+  /** Buys this many extra customers from the Market instead of a plan. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  extraCustomers?: number;
 }

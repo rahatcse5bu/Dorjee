@@ -31,6 +31,7 @@ export class AdminService {
     // undefined = not sent (leave as is); null = back to the platform setting.
     if (dto.customerLimit !== undefined) set.customerLimitOverride = dto.customerLimit;
     if (dto.appCustomerLimit !== undefined) set.appCustomerLimitOverride = dto.appCustomerLimit;
+    if (dto.extraCustomers != null) set.extraCustomers = dto.extraCustomers;
     const updated = await this.shopModel.updateOne({ _id: shopId }, { $set: set });
     if (updated.matchedCount === 0) throw new NotFoundException("Shop not found");
     return this.limits.usage(shopId);

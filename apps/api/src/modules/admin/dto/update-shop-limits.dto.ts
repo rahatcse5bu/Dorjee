@@ -16,4 +16,11 @@ export class UpdateShopLimitsDto {
   @Min(0)
   @Max(1_000_000)
   appCustomerLimit?: number | null;
+
+  /** Market customers on top of the limit: the new total, not an amount to add. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  extraCustomers?: number;
 }

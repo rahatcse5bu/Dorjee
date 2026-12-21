@@ -15,6 +15,8 @@ export interface LimitUsage {
 export interface CustomerUsage {
   trial: boolean;
   planCode?: string | null;
+  /** Bought in the Dorjee Market; already included in customers.limit. */
+  extraCustomers: number;
   customers: LimitUsage;
   appCustomers: LimitUsage;
 }
@@ -56,16 +58,22 @@ export default function ShopLimitsCard({
   onSaved: (usage: CustomerUsage) => void;
 }) {
   // "" = use the platform setting; a number = this shop's own limit (0 = none).
-  const initial = (u: LimitUsage) => (u.source === "shop" ? String(u.limit) : "");
+  const initial = (from: CustomerUsage, key: Key) => {
+    const { source, limit } = from[key];
+    if (source !== "shop") return "";
+    // The shown limit includes Market customers; the override doesn't.
+    return String(key === "customers" && limit > 0 ? limit - from.extraCustomers : limit);
+  };
   const [values, setValues] = useState<Record<Key, string>>({
-    customers: initial(usage.customers),
-    appCustomers: initial(usage.appCustomers),
+    customers: initial(usage, "customers"),
+    appCustomers: initial(usage, "appCustomers"),
   });
+  const [extra, setExtra] = useState(String(usage.extraCustomers));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
-  const dirty = ROWS.some(({ key }) => values[key] !== initial(usage[key]));
+  const dirty = ROWS.some(({ key }) => values[key] !== initial(usage, key)) || Number(extra) !== usage.extraCustomers;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -77,11 +85,12 @@ export default function ShopLimitsCard({
       );
       const result = await apiRequest<CustomerUsage>(
         `/admin/shops/${shopId}/limits`,
-        { method: "PUT", body: JSON.stringify(body) },
+        { method: "PUT", body: JSON.stringify({ ...body, ...(Number(extra) !== usage.extraCustomers ? { extraCustomers: Math.max(0, Math.round(Number(extra))) } : {}) }) },
         getAdminToken() ?? undefined,
       );
       onSaved(result);
-      setValues({ customers: initial(result.customers), appCustomers: initial(result.appCustomers) });
+      setValues({ customers: initial(result, "customers"), appCustomers: initial(result, "appCustomers") });
+      setExtra(String(result.extraCustomers));
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
@@ -126,6 +135,7 @@ export default function ShopLimitsCard({
                   : usage.trial
                     ? "Trial platform limit"
                     : `${PLAN_LABELS[usage.planCode ?? ""] ?? "Platform"} plan limit`}
+                {key === "customers" && usage.extraCustomers > 0 && u.limit > 0 && ` + ${usage.extraCustomers.toLocaleString()} from Dorjee Market`}
               </p>
               {canEdit && (
                 <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
@@ -141,6 +151,22 @@ export default function ShopLimitsCard({
                     className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-right text-sm font-semibold text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                     aria-label={`${label} limit for this shop`}
                   />
+                </label>
+              )}
+              {canEdit && key === "customers" && (
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                  Market extra:
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000000}
+                    step={1}
+                    value={extra}
+                    onChange={(e) => setExtra(e.target.value)}
+                    className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-right text-sm font-semibold text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    aria-label="Extra customers from Dorjee Market"
+                  />
+                  total, change it to give or remove
                 </label>
               )}
             </div>

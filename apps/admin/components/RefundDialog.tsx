@@ -13,6 +13,8 @@ export interface RefundablePayment {
   payableBdt?: number;
   refundedBdt?: number;
   months?: number;
+  /** Set on Market add-on payments. */
+  extraCustomers?: number;
   transactionId?: string;
   senderNumber?: string;
   status: string;
@@ -115,8 +117,8 @@ export default function RefundDialog({
           </label>
           <p className={`-mt-2 text-xs ${full ? "text-red-600" : "text-slate-400"}`}>
             {full
-              ? `Full refund: the shop loses the ${payment.months ?? 1} month(s) this payment bought.`
-              : "Partial refund: the shop keeps its plan."}
+              ? `Full refund: the shop loses the ${payment.extraCustomers ? `${payment.extraCustomers} extra customers` : `${payment.months ?? 1} month(s)`} this payment bought.`
+              : "Partial refund: the shop keeps what it bought."}
           </p>
 
           <label className="block">

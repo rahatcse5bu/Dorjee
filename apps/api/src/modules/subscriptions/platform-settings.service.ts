@@ -5,7 +5,9 @@ import { UpdatePlatformSettingsDto } from "./dto/update-platform-settings.dto";
 import {
   bkashCredentialsPresent,
   CustomerLimitSettings,
+  CustomerPack,
   DEFAULT_CUSTOMER_LIMITS,
+  DEFAULT_CUSTOMER_PACKS,
   DEFAULT_PAYMENT_SETTINGS,
   DEFAULT_PLANS,
   normalizePlanCode,
@@ -22,6 +24,7 @@ export interface EffectivePlan extends Required<Plan> {
 
 export interface EffectiveSettings extends CustomerLimitSettings {
   plans: EffectivePlan[];
+  customerPacks: CustomerPack[];
   trialDays: number;
   graceDays: number;
   bkashNumber: string;
@@ -61,6 +64,7 @@ export class PlatformSettingsService {
     const bkashOnlineEnabled = saved?.bkashOnlineEnabled ?? true;
     return {
       plans,
+      customerPacks: saved?.customerPacks ?? DEFAULT_CUSTOMER_PACKS,
       trialDays: saved?.trialDays ?? DEFAULT_PAYMENT_SETTINGS.trialDays,
       graceDays: saved?.graceDays ?? DEFAULT_PAYMENT_SETTINGS.graceDays,
       bkashNumber: saved?.bkashNumber || DEFAULT_PAYMENT_SETTINGS.bkashNumber,
@@ -106,6 +110,7 @@ export class PlatformSettingsService {
       {
         key: "platform",
         plans,
+        customerPacks: dto.customerPacks ?? current.customerPacks,
         trialDays: dto.trialDays ?? current.trialDays,
         graceDays: dto.graceDays ?? current.graceDays,
         bkashNumber: dto.bkashNumber ?? current.bkashNumber,
@@ -134,6 +139,27 @@ export class PlatformSettingsService {
       regularBdt: Math.max(plan.priceBdt, plan.regularBdt || monthly * plan.months),
       ...payableFor(plan.priceBdt, s.cashoutPerThousand),
     }));
+  }
+
+  /** Customer packs on sale in the Market, smallest first, with the Send Money total. */
+  async purchasablePacks() {
+    const s = await this.get();
+    return s.customerPacks
+      .filter((p) => p.active)
+      .sort((a, b) => a.qty - b.qty)
+      .map(({ qty, priceBdt, regularBdt }) => ({
+        qty,
+        priceBdt,
+        regularBdt: Math.max(priceBdt, regularBdt),
+        ...payableFor(priceBdt, s.cashoutPerThousand),
+      }));
+  }
+
+  /** The customer pack to charge for; packs off sale can't be bought. */
+  async packForPurchase(qty: number) {
+    const pack = (await this.get()).customerPacks.find((p) => p.qty === qty && p.active);
+    if (!pack) throw new BadRequestException("This add-on is not available");
+    return pack;
   }
 
   /** The plan to charge for a new payment; hidden plans can't be bought. */
