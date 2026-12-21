@@ -10,6 +10,22 @@ import { offFeatures } from "./features";
 const MESSAGE_KINDS = ["received", "ready", "delivered", "due"] as const;
 import { Shop, ShopDocument } from "./schemas/shop.schema";
 
+const LISTS = ["stockCategories", "stockUnits", "fabricNames"] as const;
+
+/** Trimmed names without blanks or repeats (case ignored), in the order given. */
+function uniqueNames(list: string[]) {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const name = raw.trim();
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      out.push(name);
+    }
+  }
+  return out;
+}
+
 @Injectable()
 export class ShopsService {
   constructor(
@@ -50,10 +66,15 @@ export class ShopsService {
     return this.shopModel.findById(id).lean();
   }
 
-  update(id: string, payload: Partial<CreateShopDto> & Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays" | "features" | "facebookUrl" | "facebookMemo">) {
+  update(
+    id: string,
+    payload: Partial<CreateShopDto> &
+      Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays" | "features" | "facebookUrl" | "facebookMemo" | (typeof LISTS)[number]>,
+  ) {
     const { messageTemplates, features, ...rest } = payload;
     const update: Record<string, unknown> = { ...rest };
     if (features) update.features = offFeatures(features);
+    for (const key of LISTS) if (rest[key]) update[key] = uniqueNames(rest[key]);
     if (messageTemplates) {
       // Keep only the kinds the shop has reworded; empty means "use the default".
       const kept: Record<string, string> = {};

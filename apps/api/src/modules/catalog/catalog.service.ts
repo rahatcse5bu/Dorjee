@@ -14,6 +14,10 @@ export class CatalogService {
       clothTypes: shop?.clothTypes ?? [],
       clothTypeMeasurements: shop?.clothTypeMeasurements ?? {},
       booleanMeasurements: shop?.booleanMeasurements ?? [],
+      // The shop's stock and fabric lists; left out when never set, so the app uses its defaults.
+      stockCategories: shop?.stockCategories,
+      stockUnits: shop?.stockUnits,
+      fabricNames: shop?.fabricNames,
     };
   }
 

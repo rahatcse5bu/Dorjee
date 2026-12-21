@@ -1,5 +1,21 @@
 import { Type } from "class-transformer";
-import { IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, Matches, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsObject,
+  Matches,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from "class-validator";
 
 /** Customer message wording; an empty string goes back to the default text. */
 export class MessageTemplatesDto {
@@ -77,6 +93,34 @@ export class UpdateShopDto {
   @ValidateNested()
   @Type(() => MessageTemplatesDto)
   messageTemplates?: MessageTemplatesDto;
+
+  // The shop's stock types and units: at least one each, names up to 40 characters.
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  @Matches(/\S/, { each: true, message: "List entries can't be blank" })
+  stockCategories?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  @Matches(/\S/, { each: true, message: "List entries can't be blank" })
+  stockUnits?: string[];
+
+  // Fabric names the order form suggests; may be empty.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  @Matches(/\S/, { each: true, message: "List entries can't be blank" })
+  fabricNames?: string[];
 
   // The shop's own feature switches, { feature: false } to turn one off; replaces the whole set.
   @IsOptional()

@@ -1,15 +1,17 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { Package } from "lucide-react";
 import { apiRequest } from "../../lib/api";
-import { TranslationKey, useI18n } from "../../lib/i18n";
-import { Material, MATERIAL_CATEGORIES, MATERIAL_UNITS, MaterialCategory, MaterialUnit } from "../../lib/inventory";
+import { useI18n } from "../../lib/i18n";
+import { Material, stockLabel } from "../../lib/inventory";
+import { usePermissions } from "../../lib/permissions";
 import { errorMessage } from "../../lib/session";
 import { useToast } from "../Toast";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "../ui";
 
-const DEFAULT_UNIT: Record<MaterialCategory, MaterialUnit> = {
+const DEFAULT_UNIT: Record<string, string> = {
   fabric: "yard",
   lining: "yard",
   lace: "yard",
@@ -19,12 +21,19 @@ const DEFAULT_UNIT: Record<MaterialCategory, MaterialUnit> = {
   other: "piece",
 };
 
+/** The built-in unit for a built-in type, when the shop still has that unit; else `fallback`. */
+const unitFor = (category: string, units: string[], fallback: string) =>
+  units.includes(DEFAULT_UNIT[category]) ? DEFAULT_UNIT[category] : fallback;
+
+/** A saved material keeps its type or unit even after the shop drops it from its list. */
+const withCurrent = (list: string[], value: string) => (value && !list.includes(value) ? [...list, value] : list);
+
 const empty = {
   name: "",
-  category: "fabric" as MaterialCategory,
+  category: "",
   color: "",
   colorHex: "",
-  unit: "yard" as MaterialUnit,
+  unit: "",
   quantity: "",
   lowStockAt: "",
   costPerUnit: "",
@@ -39,6 +48,8 @@ export function MaterialFormModal({
   shopId,
   token,
   showCost,
+  categories,
+  units,
   onClose,
   onSaved,
 }: {
@@ -47,10 +58,14 @@ export function MaterialFormModal({
   shopId: string;
   token: string | null;
   showCost: boolean;
+  /** The shop's stock types and units, from Settings. */
+  categories: string[];
+  units: string[];
   onClose: () => void;
   onSaved: (material: Material) => void;
 }) {
   const { t } = useI18n();
+  const { can } = usePermissions();
   const toast = useToast();
   const [form, setForm] = useState(empty);
   const [error, setError] = useState("");
@@ -74,8 +89,10 @@ export function MaterialFormModal({
             supplier: material.supplier ?? "",
             notes: material.notes ?? "",
           }
-        : empty,
+        : { ...empty, category: categories[0], unit: unitFor(categories[0], units, units[0]) },
     );
+    // Only on open: the lists don't change while the form is up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, material]);
 
   const set = <K extends keyof typeof empty>(key: K, value: (typeof empty)[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -118,7 +135,7 @@ export function MaterialFormModal({
     }
   }
 
-  const unitLabel = t(`stock.unit.${form.unit}` as TranslationKey);
+  const unitLabel = stockLabel(t, "unit", form.unit);
 
   return (
     <Modal
@@ -148,27 +165,34 @@ export function MaterialFormModal({
               className={inputClass}
               value={form.category}
               onChange={(e) => {
-                const category = e.target.value as MaterialCategory;
+                const category = e.target.value;
                 // A sensible unit for the type, unless one was already chosen while editing.
-                setForm((f) => ({ ...f, category, unit: editing ? f.unit : DEFAULT_UNIT[category] }));
+                setForm((f) => ({ ...f, category, unit: editing ? f.unit : unitFor(category, units, f.unit) }));
               }}
             >
-              {MATERIAL_CATEGORIES.map((c) => (
+              {withCurrent(categories, form.category).map((c) => (
                 <option key={c} value={c}>
-                  {t(`stock.cat.${c}` as TranslationKey)}
+                  {stockLabel(t, "cat", c)}
                 </option>
               ))}
             </select>
           </Field>
           <Field label={t("stock.unit")}>
-            <select className={inputClass} value={form.unit} onChange={(e) => set("unit", e.target.value as MaterialUnit)}>
-              {MATERIAL_UNITS.map((u) => (
+            <select className={inputClass} value={form.unit} onChange={(e) => set("unit", e.target.value)}>
+              {withCurrent(units, form.unit).map((u) => (
                 <option key={u} value={u}>
-                  {t(`stock.unit.${u}` as TranslationKey)}
+                  {stockLabel(t, "unit", u)}
                 </option>
               ))}
             </select>
           </Field>
+          {can("settings", "manage") && (
+            <p className="-mt-2 text-xs sm:col-span-2">
+              <Link href="/settings#stock-lists" className="font-semibold text-teal hover:text-teal/80">
+                {t("stock.listsHint")}
+              </Link>
+            </p>
+          )}
           <Field label={`${t("stock.color")} (${t("common.optional")})`}>
             <div className="flex gap-2">
               <input

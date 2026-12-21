@@ -1,17 +1,25 @@
-export const MATERIAL_CATEGORIES = ["fabric", "thread", "button", "lining", "zipper", "lace", "other"] as const;
-export const MATERIAL_UNITS = ["yard", "meter", "piece", "reel", "packet", "dozen", "kg"] as const;
+import type { TranslationKey } from "./i18n";
 
-export type MaterialCategory = (typeof MATERIAL_CATEGORIES)[number];
-export type MaterialUnit = (typeof MATERIAL_UNITS)[number];
+/** Built-in stock types and units: every shop's lists start as these and are edited in Settings. */
+export const MATERIAL_CATEGORIES: readonly string[] = ["fabric", "thread", "button", "lining", "zipper", "lace", "other"];
+export const MATERIAL_UNITS: readonly string[] = ["yard", "meter", "piece", "reel", "packet", "dozen", "kg"];
+
+/** Built-in keys are translated; a shop's own words show as typed. */
+export function stockLabel(t: (key: TranslationKey) => string, kind: "cat" | "unit", value: string) {
+  const builtIn = kind === "cat" ? MATERIAL_CATEGORIES : MATERIAL_UNITS;
+  return builtIn.includes(value) ? t(`stock.${kind}.${value}` as TranslationKey) : value;
+}
+
 export type MovementType = "in" | "out" | "adjust";
 
 export interface Material {
   _id: string;
   name: string;
-  category: MaterialCategory;
+  /** A built-in key (MATERIAL_CATEGORIES) or the shop's own word. */
+  category: string;
   color?: string | null;
   colorHex?: string | null;
-  unit: MaterialUnit;
+  unit: string;
   quantity: number;
   lowStockAt?: number | null;
   /** Absent for users who can't see payments. */

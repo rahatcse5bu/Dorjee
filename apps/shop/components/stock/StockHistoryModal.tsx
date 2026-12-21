@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
-import { Material, StockMovement } from "../../lib/inventory";
+import { Material, StockMovement, stockLabel } from "../../lib/inventory";
 import { errorMessage } from "../../lib/session";
 import { Alert, EmptyState, Modal, Skeleton } from "../ui";
 
@@ -36,7 +36,7 @@ export function StockHistoryModal({
   }, [material?._id]);
 
   if (!material) return null;
-  const unit = t(`stock.unit.${material.unit}` as TranslationKey);
+  const unit = stockLabel(t, "unit", material.unit);
 
   return (
     <Modal open onClose={onClose} title={t("stock.historyTitle", { name: material.name })} icon={History} size="md">

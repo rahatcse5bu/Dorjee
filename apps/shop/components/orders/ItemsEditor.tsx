@@ -7,7 +7,6 @@ import { usePermissions } from "../../lib/permissions";
 import {
   Catalog,
   Customer,
-  FABRIC_SUGGESTIONS,
   isBooleanLabel,
   labelsForType,
   measurementRows,
@@ -603,7 +602,7 @@ export function ItemsEditor({
       </button>
 
       <datalist id="dorjee-fabrics">
-        {FABRIC_SUGGESTIONS.map((fabric) => (
+        {catalog.fabricNames.map((fabric) => (
           <option key={fabric} value={fabric} />
         ))}
       </datalist>

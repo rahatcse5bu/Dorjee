@@ -1,9 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument } from "mongoose";
 
-export const MATERIAL_CATEGORIES = ["fabric", "thread", "button", "lining", "zipper", "lace", "other"] as const;
-export const MATERIAL_UNITS = ["yard", "meter", "piece", "reel", "packet", "dozen", "kg"] as const;
-
 export type MaterialDocument = HydratedDocument<Material>;
 
 /** A raw material the shop keeps in stock: fabric (kapor), thread, buttons and so on. */
@@ -15,7 +12,9 @@ export class Material {
   @Prop({ required: true, trim: true })
   name!: string;
 
-  @Prop({ required: true, enum: MATERIAL_CATEGORIES, default: "fabric" })
+  // A built-in key the app translates ("fabric", "thread", ...) or the shop's own word,
+  // from the shop's list in Settings.
+  @Prop({ required: true, trim: true, default: "fabric" })
   category!: string;
 
   @Prop({ trim: true })
@@ -25,7 +24,8 @@ export class Material {
   @Prop({ trim: true })
   colorHex?: string;
 
-  @Prop({ required: true, enum: MATERIAL_UNITS, default: "yard" })
+  // Like category: a built-in key ("yard", "meter", ...) or the shop's own unit.
+  @Prop({ required: true, trim: true, default: "yard" })
   unit!: string;
 
   // Current stock, kept to 2 decimals (e.g. 12.5 yards). Changed only through stock movements.

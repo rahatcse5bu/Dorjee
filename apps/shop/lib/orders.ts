@@ -1,3 +1,5 @@
+import { MATERIAL_CATEGORIES, MATERIAL_UNITS } from "./inventory";
+
 export type Measurements = Record<string, string | number | boolean>;
 
 export interface Customer {
@@ -22,13 +24,37 @@ export interface Catalog {
   clothTypeMeasurements: Record<string, string[]>;
   /** Labels answered yes/no (e.g. Hata, Button, Koti); their values are booleans. */
   booleanMeasurements: string[];
+  /** The shop's stock types and units (built-in keys or its own words), edited in Settings. */
+  stockCategories: string[];
+  stockUnits: string[];
+  /** Fabric names suggested on order items; empty suggests none. */
+  fabricNames: string[];
 }
+
+/** The default fabric suggestions, until a shop edits its list. */
+export const FABRIC_SUGGESTIONS = [
+  "Cotton",
+  "Linen",
+  "Silk",
+  "Khadi",
+  "Jamdani",
+  "Muslin",
+  "Georgette",
+  "Chiffon",
+  "Denim",
+  "Polyester",
+  "Wool",
+  "Twill",
+];
 
 export const EMPTY_CATALOG: Catalog = {
   clothTypes: [],
   measurementLabels: [],
   clothTypeMeasurements: {},
   booleanMeasurements: [],
+  stockCategories: [...MATERIAL_CATEGORIES],
+  stockUnits: [...MATERIAL_UNITS],
+  fabricNames: [...FABRIC_SUGGESTIONS],
 };
 
 export function normalizeCatalog(raw: Partial<Catalog> | null | undefined): Catalog {
@@ -37,6 +63,10 @@ export function normalizeCatalog(raw: Partial<Catalog> | null | undefined): Cata
     measurementLabels: raw?.measurementLabels ?? [],
     clothTypeMeasurements: raw?.clothTypeMeasurements ?? {},
     booleanMeasurements: raw?.booleanMeasurements ?? [],
+    // A list the shop never edited is missing: it starts as the built-in one.
+    stockCategories: raw?.stockCategories?.length ? raw.stockCategories : [...MATERIAL_CATEGORIES],
+    stockUnits: raw?.stockUnits?.length ? raw.stockUnits : [...MATERIAL_UNITS],
+    fabricNames: raw?.fabricNames ?? [...FABRIC_SUGGESTIONS],
   };
 }
 
@@ -114,21 +144,6 @@ export interface OrderItem {
   colorHex?: string;
   styleNotes?: string;
 }
-
-export const FABRIC_SUGGESTIONS = [
-  "Cotton",
-  "Linen",
-  "Silk",
-  "Khadi",
-  "Jamdani",
-  "Muslin",
-  "Georgette",
-  "Chiffon",
-  "Denim",
-  "Polyester",
-  "Wool",
-  "Twill",
-];
 
 /** True when an item has any fabric or style detail worth showing. */
 export function hasFabricDetails(item: OrderItem) {

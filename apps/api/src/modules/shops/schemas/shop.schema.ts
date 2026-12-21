@@ -48,6 +48,19 @@ export class Shop {
   @Prop({ type: [String], default: [] })
   booleanMeasurements!: string[];
 
+  // The shop's own lists, edited in Settings. Missing means the app's defaults: built-in
+  // keys ("fabric", "yard") the app translates; other entries are the shop's own words.
+  // default: undefined keeps "never set" apart from an emptied fabric list.
+  @Prop({ type: [String], default: undefined })
+  stockCategories?: string[];
+
+  @Prop({ type: [String], default: undefined })
+  stockUnits?: string[];
+
+  // Fabric names the order form suggests; an empty list suggests none.
+  @Prop({ type: [String], default: undefined })
+  fabricNames?: string[];
+
   // Owner overrides of the default role permissions; see permissions.constants.ts.
   // Admin overrides of the platform customer limits for this shop; null uses the platform value, 0 means no limit.
   @Prop({ type: Number, default: null })

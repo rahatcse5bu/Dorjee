@@ -8,8 +8,9 @@ import { StockMoveModal } from "../../components/stock/StockMoveModal";
 import { useToast } from "../../components/Toast";
 import { Alert, btnIcon, btnPrimary, cardClass, EmptyState, inputClass, PageHeader, Skeleton } from "../../components/ui";
 import { apiRequest } from "../../lib/api";
-import { TranslationKey, useI18n } from "../../lib/i18n";
-import { Material, MATERIAL_CATEGORIES, MaterialCategory, MaterialList, MovementType } from "../../lib/inventory";
+import { useI18n } from "../../lib/i18n";
+import { Material, MaterialList, MovementType, stockLabel } from "../../lib/inventory";
+import { Catalog, EMPTY_CATALOG, normalizeCatalog } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
 import { errorMessage, useSession } from "../../lib/session";
 
@@ -26,7 +27,9 @@ export default function StockPage() {
 
   const [data, setData] = useState<MaterialList | null>(null);
   const [error, setError] = useState("");
-  const [category, setCategory] = useState<MaterialCategory | "all">("all");
+  const [catalog, setCatalog] = useState<Catalog>(EMPTY_CATALOG);
+  /** null shows every type. */
+  const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -45,6 +48,8 @@ export default function StockPage() {
 
   useEffect(() => {
     void load();
+    // The shop's type and unit lists for the form; if they fail to load, the form offers the built-in ones.
+    apiRequest<Partial<Catalog>>(`/shops/${shopId}/catalog`, {}, token).then((c) => setCatalog(normalizeCatalog(c)), () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -55,13 +60,17 @@ export default function StockPage() {
     const q = query.trim().toLowerCase();
     return (data?.items ?? []).filter(
       (m) =>
-        (category === "all" || m.category === category) &&
+        (category === null || m.category === category) &&
         (!lowOnly || m.lowStock || m.outOfStock) &&
         (!q || [m.name, m.color, m.supplier].some((v) => v?.toLowerCase().includes(q))),
     );
   }, [data, category, query, lowOnly]);
 
-  const usedCategories = useMemo(() => MATERIAL_CATEGORIES.filter((c) => data?.items.some((m) => m.category === c)), [data]);
+  // Chips for the types in use: in the shop's list order, then any it has since dropped.
+  const usedCategories = useMemo(() => {
+    const used = new Set(data?.items.map((m) => m.category));
+    return [...new Set([...catalog.stockCategories, ...used])].filter((c) => used.has(c));
+  }, [data, catalog]);
   const attention = data?.items.filter((m) => m.lowStock || m.outOfStock).length ?? 0;
 
   async function remove(material: Material) {
@@ -75,7 +84,7 @@ export default function StockPage() {
     }
   }
 
-  const unit = (m: Material) => t(`stock.unit.${m.unit}` as TranslationKey);
+  const unit = (m: Material) => stockLabel(t, "unit", m.unit);
 
   return (
     <section className="space-y-5">
@@ -140,16 +149,16 @@ export default function StockPage() {
             <input type="search" className={`${inputClass} pl-9`} placeholder={t("stock.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(["all", ...usedCategories] as const).map((c) => (
+            {[null, ...usedCategories].map((c) => (
               <button
-                key={c}
+                key={c ?? ""}
                 type="button"
                 onClick={() => setCategory(c)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   category === c ? "bg-ink text-white" : "border border-ink/10 bg-white/70 text-ink/65 hover:text-ink"
                 }`}
               >
-                {c === "all" ? t("stock.all") : t(`stock.cat.${c}` as TranslationKey)}
+                {c === null ? t("stock.all") : stockLabel(t, "cat", c)}
               </button>
             ))}
             <button
@@ -205,7 +214,7 @@ export default function StockPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-ink">{m.name}</p>
                     <p className="mt-0.5 truncate text-xs text-ink/50">
-                      {[t(`stock.cat.${m.category}` as TranslationKey), m.color, m.supplier].filter(Boolean).join(" · ")}
+                      {[stockLabel(t, "cat", m.category), m.color, m.supplier].filter(Boolean).join(" · ")}
                       {showCost && m.costPerUnit != null && <> · {money(m.costPerUnit)}/{unit(m)}</>}
                     </p>
                   </div>
@@ -268,6 +277,8 @@ export default function StockPage() {
         shopId={shopId}
         token={token}
         showCost={showCost}
+        categories={catalog.stockCategories}
+        units={catalog.stockUnits}
         onClose={() => setFormOpen(false)}
         onSaved={onChanged}
       />

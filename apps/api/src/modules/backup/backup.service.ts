@@ -95,6 +95,9 @@ export class BackupService {
         measurementLabels: shop.measurementLabels ?? [],
         clothTypeMeasurements: shop.clothTypeMeasurements ?? {},
         booleanMeasurements: shop.booleanMeasurements ?? [],
+        stockCategories: shop.stockCategories,
+        stockUnits: shop.stockUnits,
+        fabricNames: shop.fabricNames,
         rolePermissions: shop.rolePermissions ?? undefined,
       },
       // Staff are listed so assignments can be matched by email on restore; no passwords.
@@ -347,6 +350,14 @@ export class BackupService {
       update.booleanMeasurements = [...new Set([...(shop.booleanMeasurements ?? []), ...savedBooleans])].filter((l) =>
         labels.includes(l),
       );
+    }
+    // Stock and fabric lists: replace takes the backup's; merge adds what the shop's own list lacks.
+    // A list the backup doesn't have stays as it is (never set means the app's defaults).
+    for (const key of ["stockCategories", "stockUnits", "fabricNames"] as const) {
+      if (!Array.isArray(saved[key])) continue;
+      const list = cleanStringList(saved[key]).map((name) => name.slice(0, 40));
+      const mine = shop[key];
+      update[key] = mode === "merge" && mine ? [...mine, ...list.filter((name) => !mine.some((m) => m.toLowerCase() === name.toLowerCase()))] : list;
     }
     await this.shopModel.updateOne({ _id: shopId }, { $set: update }, opts);
   }

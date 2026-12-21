@@ -1,5 +1,4 @@
 import { IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
-import { MATERIAL_CATEGORIES, MATERIAL_UNITS } from "../schemas/material.schema";
 import { MOVEMENT_TYPES } from "../schemas/stock-movement.schema";
 
 const MAX_QTY = 1_000_000;
@@ -10,7 +9,10 @@ export class CreateMaterialDto {
   @MaxLength(80)
   name!: string;
 
-  @IsIn(MATERIAL_CATEGORIES)
+  // A built-in key ("fabric") or the shop's own word, from its list in Settings.
+  @IsString()
+  @Matches(/\S/, { message: "category should not be empty" })
+  @MaxLength(40)
   category!: string;
 
   @IsOptional()
@@ -22,7 +24,9 @@ export class CreateMaterialDto {
   @Matches(/^#[0-9a-fA-F]{6}$/, { message: "Color swatch must look like #1f3a93" })
   colorHex?: string;
 
-  @IsIn(MATERIAL_UNITS)
+  @IsString()
+  @Matches(/\S/, { message: "unit should not be empty" })
+  @MaxLength(40)
   unit!: string;
 
   // Opening stock; recorded as the first stock movement.
@@ -64,7 +68,9 @@ export class UpdateMaterialDto {
   name?: string;
 
   @IsOptional()
-  @IsIn(MATERIAL_CATEGORIES)
+  @IsString()
+  @Matches(/\S/, { message: "category should not be empty" })
+  @MaxLength(40)
   category?: string;
 
   @IsOptional()
@@ -77,7 +83,9 @@ export class UpdateMaterialDto {
   colorHex?: string;
 
   @IsOptional()
-  @IsIn(MATERIAL_UNITS)
+  @IsString()
+  @Matches(/\S/, { message: "unit should not be empty" })
+  @MaxLength(40)
   unit?: string;
 
   @IsOptional()

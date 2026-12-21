@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { ClipboardCheck, Minus, Plus } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { TranslationKey, useI18n } from "../../lib/i18n";
-import { Material, MovementType, round2 } from "../../lib/inventory";
+import { Material, MovementType, round2, stockLabel } from "../../lib/inventory";
 import { errorMessage } from "../../lib/session";
 import { useToast } from "../Toast";
 import { Alert, btnPrimary, btnSecondary, Field, inputClass, Modal } from "../ui";
@@ -50,7 +50,7 @@ export function StockMoveModal({
   }, [material, type]);
 
   if (!material) return null;
-  const unit = t(`stock.unit.${material.unit}` as TranslationKey);
+  const unit = stockLabel(t, "unit", material.unit);
   const amount = Number(quantity);
   const valid = quantity.trim() !== "" && !Number.isNaN(amount) && amount >= 0;
   const after = !valid ? null : type === "in" ? round2(material.quantity + amount) : type === "out" ? round2(material.quantity - amount) : round2(amount);
