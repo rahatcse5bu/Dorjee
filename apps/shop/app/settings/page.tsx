@@ -5,6 +5,7 @@ import { CalendarClock, Mail, MapPin, Phone, Save, Settings2, Store, User } from
 import { FeaturesCard } from "../../components/FeaturesCard";
 import { FacebookIcon, FacebookMemo } from "../../components/orders/ReceiptMemo";
 import { MessageTemplatesCard } from "../../components/MessageTemplatesCard";
+import { SignatureCard } from "../../components/SignatureCard";
 import { StockListsCard } from "../../components/StockListsCard";
 import { useToast } from "../../components/Toast";
 import { Alert, btnPrimary, cardClass, inputClass, PageHeader, Skeleton } from "../../components/ui";
@@ -223,6 +224,8 @@ export default function SettingsPage() {
         </div>
         )}
       </form>
+
+      <SignatureCard canEdit={canEdit} />
 
       <FeaturesCard canEdit={canEdit} />
 

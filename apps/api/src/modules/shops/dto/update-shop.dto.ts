@@ -40,6 +40,9 @@ export class MessageTemplatesDto {
   due?: string;
 }
 
+/** Pen strokes only ("M10 20L12 24…"), so nothing but a drawing can be stored. */
+const SIGNATURE = /^(?:M\d{1,3} \d{1,3}(?:L\d{1,3} \d{1,3})+)*$/;
+
 /** Fields a shop can edit about itself. Billing and permission fields are not editable here. */
 export class UpdateShopDto {
   @IsOptional()
@@ -88,6 +91,13 @@ export class UpdateShopDto {
   @IsOptional()
   @IsIn(["off", "link", "qr"])
   facebookMemo?: "off" | "link" | "qr";
+
+  // An empty string removes it.
+  @IsOptional()
+  @IsString()
+  @MaxLength(30_000)
+  @Matches(SIGNATURE, { message: "The signature isn't valid. Please draw it again." })
+  signature?: string;
 
   @IsOptional()
   @ValidateNested()

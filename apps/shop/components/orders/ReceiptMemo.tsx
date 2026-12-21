@@ -3,6 +3,7 @@
 import { ReactNode } from "react";
 import { MeasurementValue } from "./MeasurementField";
 import { OrderQr } from "./OrderQr";
+import { Signature } from "./Signature";
 import { TranslationKey, useI18n } from "../../lib/i18n";
 import { Customer, dueAmount, formatOrderNo, Order, OrderItem, orderItems, orderPriceTotals, payable, priceParts } from "../../lib/orders";
 
@@ -24,6 +25,7 @@ interface Shop {
   address?: string;
   facebookUrl?: string;
   facebookMemo?: FacebookMemo;
+  signature?: string;
 }
 
 /** What to print for the shop's Facebook page, or null for nothing. */
@@ -229,7 +231,8 @@ export function ReceiptMemo({
             </div>
           )}
           <p className="mt-2 text-center text-[0.85em] text-black">{t("memo.thanks")}</p>
-          <p className="mx-auto mt-5 w-3/4 border-t border-black pt-0.5 text-center text-[0.85em] text-black">{t("memo.signature")}</p>
+          {shop.signature && <Signature path={shop.signature} className="mx-auto mt-3 block text-black" style={{ width: "34mm", height: "11mm" }} />}
+          <p className={`mx-auto ${shop.signature ? "mt-0.5" : "mt-5"} w-3/4 border-t border-black pt-0.5 text-center text-[0.85em] text-black`}>{t("memo.signature")}</p>
           {madeWith}
 
           {slips.length > 0 && cut}

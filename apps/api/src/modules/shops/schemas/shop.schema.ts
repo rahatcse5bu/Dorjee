@@ -94,6 +94,10 @@ export class Shop {
   @Prop({ default: "off" })
   facebookMemo!: string;
 
+  // The owner's drawn signature for the customer's memo, as SVG path text; empty means none.
+  @Prop()
+  signature?: string;
+
   // Features switched off, see shops/features.ts: { reports: false, orderDiscount: false }.
   // The shop's own choice, and Dorjee's (which the shop can't undo). Missing means on.
   @Prop({ type: Object, default: {} })

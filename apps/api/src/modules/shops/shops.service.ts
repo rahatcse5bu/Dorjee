@@ -54,7 +54,7 @@ export class ShopsService {
 
   /** All shops, each with its live subscription (the stored subscriptionStatus field is not kept up to date). */
   async list(): Promise<Array<Record<string, unknown>>> {
-    const shops = (await this.shopModel.find().sort({ createdAt: -1 }).lean()) as Array<Record<string, unknown> & { _id: unknown }>;
+    const shops = (await this.shopModel.find().select("-signature").sort({ createdAt: -1 }).lean()) as Array<Record<string, unknown> & { _id: unknown }>;
     const subs = await this.subscriptions.summaryByShop(shops.map((shop) => String(shop._id)));
     return shops.map((shop) => {
       const subscription = subs.get(String(shop._id)) ?? null;
@@ -69,7 +69,7 @@ export class ShopsService {
   update(
     id: string,
     payload: Partial<CreateShopDto> &
-      Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays" | "features" | "facebookUrl" | "facebookMemo" | (typeof LISTS)[number]>,
+      Pick<UpdateShopDto, "messageTemplates" | "defaultDeliveryDays" | "features" | "facebookUrl" | "facebookMemo" | "signature" | (typeof LISTS)[number]>,
   ) {
     const { messageTemplates, features, ...rest } = payload;
     const update: Record<string, unknown> = { ...rest };

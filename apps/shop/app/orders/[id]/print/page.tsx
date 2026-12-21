@@ -6,6 +6,7 @@ import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, MapPin, Phone, Printer, Ruler, Scissors, Truck, UserRound, Zap } from "lucide-react";
 import { ItemFabricDetails, MeasurementTypeTag, PriceBreakdown } from "../../../../components/orders/OrderBits";
 import { OrderQr, trackUrl } from "../../../../components/orders/OrderQr";
+import { Signature } from "../../../../components/orders/Signature";
 import { DORJEE_URL, FacebookIcon, FacebookMemo, facebookOnMemo, ReceiptMemo, ReceiptWidth } from "../../../../components/orders/ReceiptMemo";
 import { MeasurementValue } from "../../../../components/orders/MeasurementField";
 import { btnPrimary, btnSecondary } from "../../../../components/ui";
@@ -23,6 +24,7 @@ interface Shop {
   address?: string;
   facebookUrl?: string;
   facebookMemo?: FacebookMemo;
+  signature?: string;
 }
 
 type Paper = "a4" | ReceiptWidth;
@@ -526,7 +528,10 @@ export default function PrintMemoPage() {
                     </div>
                   </div>
                 )}
-                <p className="min-w-[150px] border-t border-ink/40 pt-1 text-center text-ink/60">{t("memo.signature")}</p>
+                <div className="min-w-[150px] text-center">
+                  {shop.signature && <Signature path={shop.signature} className="mx-auto mb-0.5 text-ink" style={{ width: "36mm", height: "11mm" }} />}
+                  <p className="border-t border-ink/40 pt-1 text-ink/60">{t("memo.signature")}</p>
+                </div>
               </div>
               {madeWith}
             </section>
