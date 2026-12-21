@@ -941,6 +941,7 @@ const en = {
   "wa.open": "Open WhatsApp",
   "wa.copy": "Copy text",
   "wa.copied": "Message copied",
+  "wa.lang": "Message language",
   "wa.noPhone": "This customer has no phone number.",
   "wa.t.received": "Order received",
   "wa.t.ready": "Ready for pickup",
@@ -2002,6 +2003,7 @@ const bn: Record<TranslationKey, string> = {
   "wa.open": "হোয়াটসঅ্যাপ খুলুন",
   "wa.copy": "লেখা কপি",
   "wa.copied": "মেসেজ কপি হয়েছে",
+  "wa.lang": "মেসেজের ভাষা",
   "wa.noPhone": "এই কাস্টমারের ফোন নম্বর নেই।",
   "wa.t.received": "অর্ডার গ্রহণ",
   "wa.t.ready": "নিয়ে যাওয়ার জন্য তৈরি",
@@ -2150,6 +2152,19 @@ const bn: Record<TranslationKey, string> = {
 
 export const dictionaries: Record<Lang, Record<TranslationKey, string>> = { en, bn };
 
+/** Number, money and date text in one language. */
+export function formatters(lang: Lang) {
+  const num = (n: number) => n.toLocaleString(lang === "bn" ? "bn-BD" : "en-US");
+  return {
+    num,
+    money: (n: number) => `৳${num(n)}`,
+    date: (input?: string | Date | null) =>
+      input
+        ? new Date(input).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" })
+        : "—",
+  };
+}
+
 interface I18nValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
@@ -2188,26 +2203,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<I18nValue>(() => {
-    const locale = lang === "bn" ? "bn-BD" : "en-US";
-    const num = (n: number) => n.toLocaleString(locale);
+    const format = formatters(lang);
     return {
       lang,
       setLang,
-      num,
-      money: (n: number) => `৳${num(n)}`,
-      date: (input) =>
-        input
-          ? new Date(input).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })
-          : "—",
+      ...format,
       t: (key, vars) => {
         let text = dictionaries[lang][key] ?? en[key] ?? key;
         if (vars) {
           for (const [name, v] of Object.entries(vars)) {
-            text = text.replace(`{${name}}`, typeof v === "number" ? num(v) : v);
+            text = text.replace(`{${name}}`, typeof v === "number" ? format.num(v) : v);
           }
         }
         return text;

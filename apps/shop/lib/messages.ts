@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import { dictionaries, Lang } from "./i18n";
 import { dueAmount, formatOrderNo, Order, orderItems, payable } from "./orders";
 
 /** The kinds of message a shop sends a customer about an order. */
@@ -24,6 +25,16 @@ export function fillTemplate(template: string, values: Partial<Record<MessageVar
     .map((line) => line.replace(/\{(\w+)\}/g, (whole, key: string) => ((MESSAGE_VARIABLES as readonly string[]).includes(key) ? values[key as MessageVariable] ?? "" : whole)))
     .join("\n")
     .trim();
+}
+
+/**
+ * The wording to send. The shop's own text is in one language only, so it is used
+ * unless the other language was picked; then that language's default is.
+ */
+export function messageWording(kind: MessageKind, own: string | undefined, picked: Lang | null, appLang: Lang): { lang: Lang; text: string } {
+  const ownLang: Lang | null = own ? (/[\u0980-\u09FF]/.test(own) ? "bn" : "en") : null;
+  const lang = picked ?? ownLang ?? appLang;
+  return { lang, text: own && ownLang === lang ? own : dictionaries[lang][`wa.msg.${kind}`] };
 }
 
 export interface ShopMessagingInfo {
