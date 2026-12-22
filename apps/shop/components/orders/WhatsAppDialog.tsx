@@ -4,7 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 import { Copy, MessageCircle, MessageSquareText } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import { formatters, Lang, TranslationKey, useI18n } from "../../lib/i18n";
-import { fillTemplate, loadShopMessagingInfo, MessageKind, messageWording, orderMessageValues, ShopMessagingInfo, smsLink } from "../../lib/messages";
+import {
+  fillTemplate,
+  loadShopMessagingInfo,
+  MessageKind,
+  messageWording,
+  onMessageLang,
+  orderMessageValues,
+  saveMessageLang,
+  savedMessageLang,
+  ShopMessagingInfo,
+  smsLink,
+} from "../../lib/messages";
 import { Customer, dueAmount, Order } from "../../lib/orders";
 import { usePermissions } from "../../lib/permissions";
 import { useSession } from "../../lib/session";
@@ -13,18 +24,6 @@ import { useToast } from "../Toast";
 import { Alert, btnSecondary, inputClass, Modal } from "../ui";
 
 type Template = MessageKind;
-
-const MESSAGE_LANG_KEY = "dorjee_message_lang";
-
-/** The message language this device last picked, if any. */
-function savedLang(): Lang | null {
-  try {
-    const stored = window.localStorage.getItem(MESSAGE_LANG_KEY);
-    return stored === "en" || stored === "bn" ? stored : null;
-  } catch {
-    return null;
-  }
-}
 
 /** The template that fits where the order is. */
 function suggested(order: Order): Template {
@@ -72,12 +71,14 @@ export function WhatsAppDialog({
   const [link, setLink] = useState("");
   const [template, setTemplate] = useState<Template>(() => suggested(order));
   const [text, setText] = useState("");
-  const [pickedLang, setPickedLang] = useState<Lang | null>(savedLang);
+  const [pickedLang, setPickedLang] = useState<Lang | null>(savedMessageLang);
 
   useEffect(() => {
     if (!open) return;
     void loadShopMessagingInfo(shopId, token).then(setShop);
     setTemplate(suggested(order));
+    // The language last picked here or in Settings.
+    setPickedLang(savedMessageLang());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, order._id]);
 
@@ -87,16 +88,14 @@ export function WhatsAppDialog({
     [canSeeAmounts, due],
   );
 
-  const { lang, text: wording } = messageWording(template, shop?.messageTemplates?.[template], pickedLang, appLang);
+  const { lang, text: wording } = messageWording(template, shop?.messageTemplates, pickedLang, appLang);
 
   function pickLang(next: Lang) {
     setPickedLang(next);
-    try {
-      window.localStorage.setItem(MESSAGE_LANG_KEY, next);
-    } catch {
-      // Storage unavailable; the choice lasts while the dialog is open.
-    }
+    saveMessageLang(next);
   }
+
+  useEffect(() => onMessageLang(() => setPickedLang(savedMessageLang())), []);
 
   // A tracking link is only fetched when the wording asks for one.
   useEffect(() => {

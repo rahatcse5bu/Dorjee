@@ -5,7 +5,47 @@ import { dueAmount, formatOrderNo, Order, orderItems, payable } from "./orders";
 /** The kinds of message a shop sends a customer about an order. */
 export const MESSAGE_KINDS = ["received", "ready", "delivered", "due"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
-export type MessageTemplates = Partial<Record<MessageKind, string>>;
+export type MessageTexts = Partial<Record<MessageKind, string>>;
+/** Wording per language; top-level kinds are older one-language wording, kept for the language it's written in. */
+export type MessageTemplates = MessageTexts & Partial<Record<Lang, MessageTexts>>;
+
+const MESSAGE_LANG_KEY = "dorjee_message_lang";
+const MESSAGE_LANG_EVENT = "dorjee:message-lang";
+
+/** The message language this device last picked, shared by Settings and the message dialog. */
+export function savedMessageLang(): Lang | null {
+  try {
+    const stored = window.localStorage.getItem(MESSAGE_LANG_KEY);
+    return stored === "en" || stored === "bn" ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveMessageLang(lang: Lang) {
+  try {
+    window.localStorage.setItem(MESSAGE_LANG_KEY, lang);
+    window.dispatchEvent(new Event(MESSAGE_LANG_EVENT));
+  } catch {
+    // Storage unavailable; the choice lasts while the screen is open.
+  }
+}
+
+/** Calls back when the message language is picked elsewhere in the app. */
+export function onMessageLang(callback: () => void) {
+  window.addEventListener(MESSAGE_LANG_EVENT, callback);
+  return () => window.removeEventListener(MESSAGE_LANG_EVENT, callback);
+}
+
+const writtenIn = (text: string): Lang => (/[\u0980-\u09FF]/.test(text) ? "bn" : "en");
+
+/** The shop's own wording for one kind in one language, if it has any. */
+export function ownWording(templates: MessageTemplates | undefined, kind: MessageKind, lang: Lang): string | undefined {
+  const own = templates?.[lang]?.[kind];
+  if (own) return own;
+  const older = templates?.[kind];
+  return older && writtenIn(older) === lang ? older : undefined;
+}
 
 /** Words a template can use, written in braces: {shop}, {due}… */
 export const MESSAGE_VARIABLES = ["name", "shop", "no", "items", "total", "advance", "paid", "due", "date", "hotline", "link"] as const;
@@ -27,14 +67,10 @@ export function fillTemplate(template: string, values: Partial<Record<MessageVar
     .trim();
 }
 
-/**
- * The wording to send. The shop's own text is in one language only, so it is used
- * unless the other language was picked; then that language's default is.
- */
-export function messageWording(kind: MessageKind, own: string | undefined, picked: Lang | null, appLang: Lang): { lang: Lang; text: string } {
-  const ownLang: Lang | null = own ? (/[\u0980-\u09FF]/.test(own) ? "bn" : "en") : null;
-  const lang = picked ?? ownLang ?? appLang;
-  return { lang, text: own && ownLang === lang ? own : dictionaries[lang][`wa.msg.${kind}`] };
+/** The wording to send: the shop's own for the chosen language (the app's until one is picked), else that language's default. */
+export function messageWording(kind: MessageKind, templates: MessageTemplates | undefined, picked: Lang | null, appLang: Lang): { lang: Lang; text: string } {
+  const lang = picked ?? appLang;
+  return { lang, text: ownWording(templates, kind, lang) ?? dictionaries[lang][`wa.msg.${kind}`] };
 }
 
 export interface ShopMessagingInfo {

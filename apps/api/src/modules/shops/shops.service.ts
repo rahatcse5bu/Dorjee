@@ -77,10 +77,18 @@ export class ShopsService {
     for (const key of LISTS) if (rest[key]) update[key] = uniqueNames(rest[key]);
     if (messageTemplates) {
       // Keep only the kinds the shop has reworded; empty means "use the default".
-      const kept: Record<string, string> = {};
-      for (const key of MESSAGE_KINDS) {
-        const text = messageTemplates[key]?.trim();
-        if (text) kept[key] = text;
+      const pick = (texts: Partial<Record<(typeof MESSAGE_KINDS)[number], string>> = {}) => {
+        const kept: Record<string, string> = {};
+        for (const key of MESSAGE_KINDS) {
+          const text = texts[key]?.trim();
+          if (text) kept[key] = text;
+        }
+        return kept;
+      };
+      const kept: Record<string, string | Record<string, string>> = pick(messageTemplates);
+      for (const lang of ["bn", "en"] as const) {
+        const texts = pick(messageTemplates[lang]);
+        if (Object.keys(texts).length) kept[lang] = texts;
       }
       update.messageTemplates = kept;
     }

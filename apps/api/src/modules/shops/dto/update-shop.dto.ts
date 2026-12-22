@@ -17,8 +17,8 @@ import {
   ValidateNested,
 } from "class-validator";
 
-/** Customer message wording; an empty string goes back to the default text. */
-export class MessageTemplatesDto {
+/** Customer message wording for one language; an empty string goes back to the default text. */
+export class MessageTextsDto {
   @IsOptional()
   @IsString()
   @MaxLength(1500)
@@ -38,6 +38,19 @@ export class MessageTemplatesDto {
   @IsString()
   @MaxLength(1500)
   due?: string;
+}
+
+/** Wording per language (bn, en). Top-level kinds are older one-language wording, still read. */
+export class MessageTemplatesDto extends MessageTextsDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MessageTextsDto)
+  bn?: MessageTextsDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MessageTextsDto)
+  en?: MessageTextsDto;
 }
 
 /** Pen strokes only ("M10 20L12 24…"), so nothing but a drawing can be stored. */

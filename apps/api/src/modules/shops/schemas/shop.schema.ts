@@ -79,8 +79,9 @@ export class Shop {
 
   // The shop's own wording for customer messages, by kind: received, ready, delivered, due.
   // A missing or empty entry uses the app's default text.
+  // { bn: {ready: "…"}, en: {…} }; top-level kinds are older one-language wording.
   @Prop({ type: Object, default: {} })
-  messageTemplates!: Record<string, string>;
+  messageTemplates!: Record<string, string | Record<string, string>>;
 
   // How many days from today a new order's delivery date starts at.
   @Prop({ type: Number, default: 7 })

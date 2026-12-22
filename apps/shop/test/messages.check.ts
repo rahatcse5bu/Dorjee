@@ -4,20 +4,26 @@
  */
 import assert from "node:assert/strict";
 import { dictionaries, formatters } from "../lib/i18n";
-import { messageWording } from "../lib/messages";
+import { messageWording, ownWording } from "../lib/messages";
 
 const bn = dictionaries.bn["wa.msg.ready"];
 const en = dictionaries.en["wa.msg.ready"];
-const own = "স্যার, {shop} থেকে অর্ডার {no} তৈরি।";
+const ownBn = "স্যার, {shop} থেকে অর্ডার {no} তৈরি।";
+const ownEn = "Sir, {no} is ready";
 
 // No own wording: the app language until one is picked.
 assert.deepEqual(messageWording("ready", undefined, null, "en"), { lang: "en", text: en });
-assert.deepEqual(messageWording("ready", "", "bn", "en"), { lang: "bn", text: bn });
-// Own wording wins by default, and for its own language; the other language uses the default text.
-assert.deepEqual(messageWording("ready", own, null, "en"), { lang: "bn", text: own });
-assert.deepEqual(messageWording("ready", own, "bn", "en"), { lang: "bn", text: own });
-assert.deepEqual(messageWording("ready", own, "en", "bn"), { lang: "en", text: en });
-assert.deepEqual(messageWording("ready", "Sir, {no} is ready", "bn", "en"), { lang: "bn", text: bn });
+assert.deepEqual(messageWording("ready", {}, "bn", "en"), { lang: "bn", text: bn });
+// Each language has its own wording; a language without any uses its default.
+const both = { bn: { ready: ownBn }, en: { ready: ownEn } };
+assert.deepEqual(messageWording("ready", both, "bn", "en"), { lang: "bn", text: ownBn });
+assert.deepEqual(messageWording("ready", both, "en", "bn"), { lang: "en", text: ownEn });
+assert.deepEqual(messageWording("ready", both, null, "en"), { lang: "en", text: ownEn });
+assert.deepEqual(messageWording("ready", { bn: { ready: ownBn } }, "en", "bn"), { lang: "en", text: en });
+// Older one-language wording counts for the language it's written in.
+assert.equal(ownWording({ ready: ownBn }, "ready", "bn"), ownBn);
+assert.equal(ownWording({ ready: ownBn }, "ready", "en"), undefined);
+assert.equal(ownWording({ ready: ownEn, bn: { ready: ownBn } }, "ready", "en"), ownEn);
 // Digits follow the message language.
 assert.deepEqual([formatters("bn").money(445), formatters("en").money(445)], ["৳৪৪৫", "৳445"]);
 console.log("messages.check: all passed");
