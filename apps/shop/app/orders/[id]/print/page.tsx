@@ -27,8 +27,19 @@ interface Shop {
   signature?: string;
 }
 
-type Paper = "a4" | ReceiptWidth;
-const PAPERS: Paper[] = ["a4", "80mm", "58mm"];
+type Sheet = "a4" | "a5";
+type Paper = Sheet | ReceiptWidth;
+const PAPERS: Paper[] = ["a4", "a5", "80mm", "58mm"];
+/**
+ * Sheet sizes in mm. The memo is laid out `layout` mm wide, then zoomed to the
+ * printable width: A4 prints at full size; A5 is laid out a little narrower so
+ * its text stays readable (about 85% of A4) instead of a plain half-size copy.
+ */
+const SHEETS: Record<Sheet, { width: number; height: number; margin: number; layout: number }> = {
+  a4: { width: 210, height: 297, margin: 8, layout: 194 },
+  a5: { width: 148, height: 210, margin: 6, layout: 160 },
+};
+const isSheet = (paper: Paper): paper is Sheet => paper in SHEETS;
 const PAPER_KEY = "dorjee_memo_paper";
 const PX_PER_MM = 96 / 25.4;
 /** Smallest print zoom used to fit a memo on one sheet; below this it prints on two. */
@@ -59,12 +70,12 @@ export default function PrintMemoPage() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [failed, setFailed] = useState(false);
-  // A4 sheet, or a roll for a thermal receipt printer; the shop's last choice is remembered.
+  // A4 or A5 sheet, or a roll for a thermal receipt printer; the shop's last choice is remembered.
   const [paper, setPaper] = useState<Paper>("a4");
   const receiptRef = useRef<HTMLDivElement>(null);
   const [receiptMm, setReceiptMm] = useState(200);
   const memoRef = useRef<HTMLDivElement>(null);
-  // Print zoom that fits a slightly-too-long memo on one A4 sheet.
+  // Print zoom: the sheet's scale, times a little more to fit a slightly-too-long memo on one sheet.
   const [memoZoom, setMemoZoom] = useState(1);
 
   useEffect(() => {
@@ -88,19 +99,21 @@ export default function PrintMemoPage() {
     return () => observer.disconnect();
   }, [paper, order, shop]);
 
-  // Fits the A4 memo on one sheet when it is only a little too long. On screen
+  // Fits the memo on one sheet when it is only a little too long. On screen
   // the memo is exactly as wide as the printed area, so its height here is its
   // printed height. Below MIN_ZOOM the text gets too small to read, so a long
   // order prints at full size over two sheets instead (breaking between slips).
   useEffect(() => {
-    if (paper !== "a4") return;
+    if (!isSheet(paper)) return;
     const el = memoRef.current;
     if (!el) return;
+    const sheet = SHEETS[paper];
+    const scale = (sheet.width - 2 * sheet.margin) / sheet.layout;
     const measure = () => {
-      const natural = el.scrollHeight;
-      const printable = (297 - 16 - 2) * PX_PER_MM; // A4 minus 8 mm margins, with a little slack
+      const natural = el.scrollHeight * scale;
+      const printable = (sheet.height - 2 * sheet.margin - 2) * PX_PER_MM; // inside the margins, with a little slack
       const fit = natural > 0 ? printable / natural : 1;
-      setMemoZoom(fit >= 1 ? 1 : fit >= MIN_ZOOM ? Math.floor(fit * 100) / 100 : 1);
+      setMemoZoom(scale * (fit >= 1 ? 1 : fit >= MIN_ZOOM ? Math.floor(fit * 100) / 100 : 1));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -311,7 +324,7 @@ export default function PrintMemoPage() {
                 paper === option ? "bg-teal text-white" : "text-ink/60 hover:text-ink"
               }`}
             >
-              {option === "a4" ? "A4" : t("memo.receipt", { size: option.replace("mm", "") })}
+              {isSheet(option) ? option.toUpperCase() : t("memo.receipt", { size: option.replace("mm", "") })}
             </button>
           ))}
         </div>
@@ -368,7 +381,7 @@ export default function PrintMemoPage() {
     </div>
   );
 
-  if (paper !== "a4") {
+  if (!isSheet(paper)) {
     return (
       <div className="min-h-screen bg-ink/[0.04] py-6 print:min-h-0 print:bg-white print:py-0">
         {/* The roll's width, and a page exactly as long as the receipt. */}
@@ -390,9 +403,13 @@ export default function PrintMemoPage() {
 
   return (
     <div className="min-h-screen bg-ink/[0.04] py-6 print:min-h-0 print:bg-white print:py-0">
+      {/* The sheet; globals.css defaults to A4. */}
+      <style>{`@media print { @page { size: ${paper.toUpperCase()}; margin: ${SHEETS[paper].margin}mm; } }`}</style>
       {toolbar}
+      {paper === "a5" && <p className="no-print mx-auto mb-3 max-w-md px-4 text-center text-xs text-ink/50">{t("memo.a5Hint")}</p>}
 
-      <div className="mx-auto w-full max-w-[194mm] print:max-w-none">
+      {/* On screen as wide as the sheet lays it out, so its height here is its printed height. */}
+      <div className="mx-auto w-full max-w-[var(--sheet-layout)] print:max-w-none" style={{ "--sheet-layout": `${SHEETS[paper].layout}mm` } as CSSProperties}>
         <div
           ref={memoRef}
           className="memo text-ink"
