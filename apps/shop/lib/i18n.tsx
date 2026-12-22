@@ -625,6 +625,12 @@ const en = {
   "quickType.errExists": "{name} already exists. Pick it from the list.",
   "measure.yes": "Yes",
   "measure.no": "No",
+  "measure.keyboard": "Keyboard",
+  "measure.usePad": "Number pad",
+  "measure.back": "Delete",
+  "measure.clear": "Clear",
+  "measure.done": "Done",
+  "measure.next": "Next",
   "catalog.unsaved": "You have unsaved changes",
 
   // Permissions
@@ -1729,6 +1735,12 @@ const bn: Record<TranslationKey, string> = {
   "quickType.errExists": "{name} আগেই আছে। তালিকা থেকে বাছাই করুন।",
   "measure.yes": "হ্যাঁ",
   "measure.no": "না",
+  "measure.keyboard": "কিবোর্ড",
+  "measure.usePad": "নম্বর প্যাড",
+  "measure.back": "মুছুন",
+  "measure.clear": "সব মুছুন",
+  "measure.done": "শেষ",
+  "measure.next": "পরেরটি",
   "catalog.unsaved": "সংরক্ষণ করা হয়নি এমন পরিবর্তন আছে",
 
   "perm.tab.team": "টিম",
