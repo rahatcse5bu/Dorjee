@@ -17,9 +17,12 @@ export function PortalStatus({ status }: { status: string }) {
   return <StatusBadge status={status} />;
 }
 
-/** Measurement values: yes/no answers read as words. */
-export function measurementValue(value: string | number | boolean, t: (key: "my.yes" | "my.no") => string) {
+/** Measurement values: yes/no answers read as words, numbers in the language's digits however they were typed. */
+export function measurementValue(
+  value: string | number | boolean,
+  { t, num, digits }: { t: (key: "my.yes" | "my.no") => string; num: (n: number) => string; digits: (text: string) => string },
+) {
   if (value === true) return t("my.yes");
   if (value === false) return t("my.no");
-  return String(value);
+  return typeof value === "number" ? num(value) : digits(value);
 }

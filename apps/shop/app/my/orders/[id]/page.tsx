@@ -17,7 +17,7 @@ export default function CustomerOrderPage() {
   const params = useParams<{ id: string }>();
   const orderId = params?.id ?? "";
   const toast = useToast();
-  const { t, money, date, num } = useI18n();
+  const { t, money, date, num, digits } = useI18n();
   const [order, setOrder] = useState<PortalOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -203,7 +203,7 @@ export default function CustomerOrderPage() {
                         {measurements.map(([label, value]) => (
                           <div key={label} className="flex justify-between gap-2">
                             <dt className="text-ink/55">{label}</dt>
-                            <dd className="font-semibold text-ink">{measurementValue(value, t)}</dd>
+                            <dd className="font-semibold text-ink">{measurementValue(value, { t, num, digits })}</dd>
                           </div>
                         ))}
                       </dl>

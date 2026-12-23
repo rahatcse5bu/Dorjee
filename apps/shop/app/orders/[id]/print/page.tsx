@@ -201,7 +201,7 @@ export default function PrintMemoPage() {
   const header = (copyLabel: string, tone: keyof typeof HEADER) => {
     const c = HEADER[tone];
     return (
-      <div className={`relative overflow-hidden px-4 py-3 ${c.band}`}>
+      <div className={`relative overflow-hidden px-4 py-2 ${c.band}`}>
         {/* Decorative thread loops and scissors */}
         <svg className={`memo-deco pointer-events-none absolute -right-6 -top-8 h-40 w-40 ${c.deco}`} viewBox="0 0 100 100" fill="none" aria-hidden>
           <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
@@ -211,19 +211,19 @@ export default function PrintMemoPage() {
 
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3.5">
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg font-bold ring-1 ${c.badge}`}>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-lg font-bold ring-1 ${c.badge}`}>
               {shop.name.trim()[0]?.toUpperCase()}
             </span>
             <div className="min-w-0">
               <p className={`text-xl font-bold leading-tight ${c.name}`}>{shop.name}</p>
-              {shop.address && (
-                <p className={`mt-0.5 inline-flex items-center gap-1 text-[10px] ${c.sub}`}>
-                  <MapPin className="h-3 w-3" />
-                  {shop.address}
-                </p>
-              )}
-              {/* Both numbers, labelled, so the customer knows whom they are calling. */}
+              {/* Address and both numbers, labelled (so the customer knows whom they are calling), on one line. */}
               <p className={`mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] ${c.sub}`}>
+                {shop.address && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    {shop.address}
+                  </span>
+                )}
                 {shop.phone && (
                   <span className="inline-flex items-center gap-1">
                     <Phone className="h-3 w-3" />
@@ -256,7 +256,7 @@ export default function PrintMemoPage() {
   };
 
   const tile = (icon: ReactNode, label: string, value: ReactNode, tone: string) => (
-    <div className={`rounded-lg px-2 py-1.5 ${tone}`}>
+    <div className={`rounded-lg px-2 py-1 ${tone}`}>
       <p className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-[inherit] opacity-80">
         {icon}
         {label}
@@ -463,7 +463,7 @@ export default function PrintMemoPage() {
                   <tbody>
                     {items.map((item, index) => (
                       <tr key={index} className={index % 2 ? "bg-paper" : "bg-white"}>
-                        <td className="py-1.5 pl-2 align-top">
+                        <td className="py-1 pl-2 align-top">
                           <div className="flex items-start gap-2">
                             <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal/10 text-[9px] font-bold text-teal">
                               {num(index + 1)}
@@ -475,9 +475,9 @@ export default function PrintMemoPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="py-1.5 text-right align-top font-semibold">{num(item.quantity)}</td>
-                        <td className="py-1.5 text-right align-top font-medium text-ink/80">{money(item.price)}</td>
-                        <td className="py-1.5 pr-2 text-right align-top font-bold">{money(item.price * item.quantity)}</td>
+                        <td className="py-1 text-right align-top font-semibold">{num(item.quantity)}</td>
+                        <td className="py-1 text-right align-top font-medium text-ink/80">{money(item.price)}</td>
+                        <td className="py-1 pr-2 text-right align-top font-bold">{money(item.price * item.quantity)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -494,7 +494,7 @@ export default function PrintMemoPage() {
                   <div className="flex w-full items-end justify-between gap-3">
                     {trackLink && (
                       <div className="flex items-center gap-2.5 rounded-xl bg-teal/[0.06] p-2 pr-3 ring-1 ring-teal/15">
-                        <OrderQr url={trackLink} size="22mm" className="rounded-md bg-white p-1" />
+                        <OrderQr url={trackLink} size="18mm" className="rounded-md bg-white p-1" />
                         <div className="max-w-[46mm]">
                           <p className="text-xs font-bold text-teal">{t("memo.scan")}</p>
                           <p className="mt-0.5 text-[10px] leading-snug text-ink/55">{t("memo.scanSub")}</p>
@@ -513,7 +513,7 @@ export default function PrintMemoPage() {
                     )}
                   </div>
                 </div>
-                <dl className="w-64 space-y-1 rounded-xl bg-paper p-3 text-xs ring-1 ring-brass/20">
+                <dl className="w-64 space-y-0.5 rounded-xl bg-paper px-3 py-2 text-xs ring-1 ring-brass/20">
                   {split.fabric > 0 && (
                     <>
                       <div className="flex justify-between text-ink/55">
@@ -555,14 +555,19 @@ export default function PrintMemoPage() {
                 </dl>
               </div>
 
-              <div className="mt-3 flex items-end justify-between gap-4 border-t border-dashed border-ink/15 bg-ink/[0.02] px-4 py-2 text-[11px] text-ink/60">
-                <p className="flex items-center gap-1.5 text-ink/60">
-                  <Scissors className="h-3.5 w-3.5 text-teal" />
-                  {t("memo.thanks")}
-                </p>
+              <div className="mt-2 flex items-end justify-between gap-4 border-t border-dashed border-ink/15 bg-ink/[0.02] px-4 py-1.5 text-[11px] text-ink/60">
+                <div>
+                  <p className="flex items-center gap-1.5 text-ink/60">
+                    <Scissors className="h-3.5 w-3.5 text-teal" />
+                    {t("memo.thanks")}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-ink/60">
+                    {t("memo.madeWith")} · <span className="font-semibold text-teal">{DORJEE_URL}</span>
+                  </p>
+                </div>
                 {facebook && (
                   <div className="flex items-center gap-2">
-                    {facebook.qr && <OrderQr url={facebook.url} size="16mm" className="rounded bg-white p-0.5" />}
+                    {facebook.qr && <OrderQr url={facebook.url} size="14mm" className="rounded bg-white p-0.5" />}
                     <div className="max-w-[48mm]">
                       <p className="flex items-center gap-1 font-semibold text-[#1877F2]">
                         <FacebookIcon className="h-3.5 w-3.5" />
@@ -573,11 +578,10 @@ export default function PrintMemoPage() {
                   </div>
                 )}
                 <div className="min-w-[150px] text-center">
-                  {shop.signature && <Signature path={shop.signature} className="mx-auto mb-0.5 text-ink" style={{ width: "36mm", height: "11mm" }} />}
+                  {shop.signature && <Signature path={shop.signature} className="mx-auto mb-0.5 text-ink" style={{ width: "32mm", height: "9mm" }} />}
                   <p className="border-t border-ink/40 pt-1 text-ink/60">{t("memo.signature")}</p>
                 </div>
               </div>
-              {madeWith}
             </section>
 
             {slips.length > 0 && cutLine}

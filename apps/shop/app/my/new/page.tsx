@@ -40,7 +40,7 @@ function tomorrow() {
 export default function CustomerNewOrderPage() {
   const router = useRouter();
   const toast = useToast();
-  const { t, money, num } = useI18n();
+  const { t, money, num, digits } = useI18n();
   const [form, setForm] = useState<PortalOrderForm | null>(null);
   const [loadError, setLoadError] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -185,7 +185,7 @@ export default function CustomerNewOrderPage() {
                       {Object.entries(garment.measurements).map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-2">
                           <dt className="text-ink/55">{label}</dt>
-                          <dd className="font-semibold text-ink">{measurementValue(value, t)}</dd>
+                          <dd className="font-semibold text-ink">{measurementValue(value, { t, num, digits })}</dd>
                         </div>
                       ))}
                     </dl>

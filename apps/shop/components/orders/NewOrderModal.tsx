@@ -105,7 +105,7 @@ export function NewOrderModal({
   customerOrders?: Order[];
 }) {
   const reorderFrom = reorder === "all" ? null : reorder;
-  const { t, money, num, date } = useI18n();
+  const { t, money, num, date, digits } = useI18n();
   const { token, shopId } = useSession();
   const { can, on } = usePermissions();
   const canAddCustomers = can("customers", "manage");
@@ -889,7 +889,7 @@ export function NewOrderModal({
                       const { item: pastItem, order: pastOrder } = past;
                       const checked = isPicked(past);
                       const measured = Object.entries(reorderMeasurements(catalog, customer, pastItem))
-                        .map(([label, value]) => `${label} ${measurementValue(value, t)}`)
+                        .map(([label, value]) => `${label} ${measurementValue(value, { t, num, digits })}`)
                         .join(", ");
                       const detailParts = [
                         pastItem.fabric,
