@@ -412,7 +412,7 @@ export default function PrintMemoPage() {
       <div className="mx-auto w-full max-w-[var(--sheet-layout)] print:max-w-none" style={{ "--sheet-layout": `${SHEETS[paper].layout}mm` } as CSSProperties}>
         <div
           ref={memoRef}
-          className="memo text-ink"
+          className={`memo text-ink ${lang === "bn" ? "memo-bn" : ""}`}
           style={{ "--memo-zoom": memoZoom } as CSSProperties}
         >
         {/* Customer copy (has prices, so only for users who can see money) */}
