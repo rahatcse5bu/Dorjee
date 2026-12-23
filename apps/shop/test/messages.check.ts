@@ -26,4 +26,7 @@ assert.equal(ownWording({ ready: ownBn }, "ready", "en"), undefined);
 assert.equal(ownWording({ ready: ownEn, bn: { ready: ownBn } }, "ready", "en"), ownEn);
 // Digits follow the message language.
 assert.deepEqual([formatters("bn").money(445), formatters("en").money(445)], ["৳৪৪৫", "৳445"]);
+// Typed measurement text shows the language's digits either way.
+assert.equal(formatters("bn").digits("38½ / 40.5-1/2"), "৩৮½ / ৪০.৫-১/২");
+assert.equal(formatters("en").digits("৩৮.৫ x 12"), "38.5 x 12");
 console.log("messages.check: all passed");

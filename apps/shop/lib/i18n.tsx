@@ -2252,6 +2252,11 @@ export function formatters(lang: Lang) {
   return {
     num,
     money: (n: number) => `৳${num(n)}`,
+    /** Typed text (like "38½" or "৩৮-1/2") with every digit in the language's own digits. */
+    digits: (text: string) =>
+      lang === "bn"
+        ? text.replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])
+        : text.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6)),
     date: (input?: string | Date | null) =>
       input
         ? new Date(input).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" })
@@ -2266,6 +2271,7 @@ interface I18nValue {
   /** Formats a number with the active language's digits. */
   num: (value: number) => string;
   money: (value: number) => string;
+  digits: (text: string) => string;
   date: (value?: string | Date | null) => string;
 }
 

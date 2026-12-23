@@ -115,7 +115,7 @@ export function MeasurementInput({
 
 /** Shows a saved measurement value: numbers localised, booleans as Yes / No. */
 export function MeasurementValue({ value }: { value: string | number | boolean }) {
-  const { t, num } = useI18n();
+  const { t, num, digits } = useI18n();
   if (typeof value === "boolean") {
     return (
       <span className={`inline-flex items-center gap-1 ${value ? "text-teal" : "text-ink/55"}`}>
@@ -124,5 +124,5 @@ export function MeasurementValue({ value }: { value: string | number | boolean }
       </span>
     );
   }
-  return <>{typeof value === "number" ? num(value) : value}</>;
+  return <>{typeof value === "number" ? num(value) : digits(value)}</>;
 }
