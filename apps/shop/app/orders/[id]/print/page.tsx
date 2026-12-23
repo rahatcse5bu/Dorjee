@@ -252,7 +252,7 @@ export default function PrintMemoPage() {
         {icon}
         {label}
       </p>
-      <p className="mt-0.5 truncate text-xs font-bold text-ink">{value}</p>
+      <p className="mt-0.5 truncate text-sm font-bold text-ink">{value}</p>
     </div>
   );
 
@@ -266,7 +266,7 @@ export default function PrintMemoPage() {
   );
 
   const notes = order.notes && (
-    <div className="mx-4 mt-2 rounded-lg border-l-4 border-brass bg-brass/[0.07] px-3 py-1.5 text-xs">
+    <div className="mx-4 mt-2 rounded-lg border-l-4 border-brass bg-brass/[0.07] px-3 py-1.5 text-sm">
       <span className="font-semibold text-[#8a5f28]">{t("common.notes")}:</span> {order.notes}
     </div>
   );
@@ -424,7 +424,7 @@ export default function PrintMemoPage() {
               {meta}
 
               <div className="px-4 pt-2">
-                <table className="w-full overflow-hidden rounded-lg text-xs">
+                <table className="w-full overflow-hidden rounded-lg text-sm">
                   <thead>
                     <tr className="bg-teal text-left text-[10px] uppercase tracking-wider text-white">
                       <th className="rounded-l-lg py-1 pl-2 font-semibold">{t("memo.item")}</th>
@@ -442,15 +442,15 @@ export default function PrintMemoPage() {
                               {num(index + 1)}
                             </span>
                             <div className="min-w-0">
-                              <p className="font-semibold text-ink">{item.clothType}</p>
+                              <p className="text-[15px] font-bold text-ink">{item.clothType}</p>
                               <PriceBreakdown item={item} />
                               <ItemFabricDetails item={item} variant="print" />
                             </div>
                           </div>
                         </td>
-                        <td className="py-1.5 text-right align-top">{num(item.quantity)}</td>
-                        <td className="py-1.5 text-right align-top text-ink/70">{money(item.price)}</td>
-                        <td className="py-1.5 pr-2 text-right align-top font-semibold">{money(item.price * item.quantity)}</td>
+                        <td className="py-1.5 text-right align-top font-semibold">{num(item.quantity)}</td>
+                        <td className="py-1.5 text-right align-top font-medium text-ink/80">{money(item.price)}</td>
+                        <td className="py-1.5 pr-2 text-right align-top font-bold">{money(item.price * item.quantity)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -570,31 +570,32 @@ export default function PrintMemoPage() {
                   <div className={`memo-slip overflow-hidden rounded-lg ring-1 ${accent.ring}`}>
                     {/* One header row: what to make, for which order and customer, by when. */}
                     <div className={`flex items-center gap-2 px-2 py-1 ${accent.soft}`}>
-                      <span className="font-mono text-sm font-bold text-ink">{formatOrderNo(order)}</span>
+                      <span className="font-mono text-base font-bold text-ink">{formatOrderNo(order)}</span>
                       {order.priority === "urgent" && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-coral px-1.5 py-px text-[10px] font-bold text-white">
+                        <span className="inline-flex items-center gap-0.5 rounded bg-coral px-1.5 py-px text-xs font-bold text-white">
                           <Zap className="h-2.5 w-2.5 fill-current" />
                           {t("priority.urgent")}
                         </span>
                       )}
-                      <span className={`flex items-center gap-1 text-sm font-bold ${accent.text}`}>
-                        <Ruler className="h-3.5 w-3.5" />
+                      <span className={`flex items-center gap-1 text-lg font-bold ${accent.text}`}>
+                        <Ruler className="h-4 w-4" />
                         {item.clothType}
                       </span>
                       {item.quantity > 1 && (
-                        <span className={`rounded-full px-1.5 py-px text-[10px] font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
+                        <span className={`rounded-full px-1.5 py-px text-xs font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
                       )}
-                      <span className="min-w-0 truncate text-[10px] text-ink/60">
+                      <span className="min-w-0 truncate text-xs text-ink/70">
                         {customer?.name ?? "—"} · {customer?.phone ?? "—"}
                       </span>
-                      <span className="ml-auto shrink-0 text-[10px] text-ink/60">
-                        <span className={`mr-1 text-[8px] font-bold uppercase tracking-wider ${accent.text}`}>{t("memo.tailorCopy")}</span>
+                      <span className="ml-auto shrink-0 text-xs text-ink/70">
+                        <span className={`mr-1 text-[10px] font-bold uppercase tracking-wider ${accent.text}`}>{t("memo.tailorCopy")}</span>
                         {t("memo.delivery")}: <span className="font-semibold text-ink">{date(order.deliveryDate)}</span>
                       </span>
                     </div>
                     <div className="flex px-2 pb-1.5 pt-1">
                       <div className={`w-1 shrink-0 ${accent.bar}`} />
-                      <div className="min-w-0 flex-1 pl-2">
+                      {/* The shared fabric details read a size up on the workshop copy. */}
+                      <div className="min-w-0 flex-1 pl-2 [&_.text-xs]:text-sm">
                         <ItemFabricDetails item={item} variant="print" />
                         {item.measurementType && (
                           <div className="mt-1">
@@ -605,8 +606,8 @@ export default function PrintMemoPage() {
                           <div className="mt-1 grid grid-cols-4 gap-1 sm:grid-cols-8">
                             {measurements.map(([label, value]) => (
                               <div key={label} className={`rounded px-1.5 py-1 text-center ${accent.soft}`}>
-                                <p className="truncate text-[9px] font-medium text-ink/55">{label}</p>
-                                <p className="text-sm font-bold leading-tight text-ink">
+                                <p className="truncate text-xs font-semibold text-ink/70">{label}</p>
+                                <p className="text-xl font-bold leading-tight text-ink">
                                   <MeasurementValue value={value} />
                                 </p>
                               </div>
