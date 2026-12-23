@@ -273,8 +273,9 @@ export function ReceiptMemo({
                 <div className={`mt-1 grid gap-x-2 gap-y-0.5 ${narrow ? "grid-cols-2" : "grid-cols-3"}`}>
                   {measurements.map(([label, value]) => (
                     <div key={label} className="flex justify-between gap-1 border-b border-dotted border-black">
-                      <span className="truncate">{label}</span>
-                      <span className="font-bold">
+                      {/* A long name wraps rather than being cut short; the value never splits. */}
+                      <span className="min-w-0 break-words">{label}</span>
+                      <span className="shrink-0 whitespace-nowrap font-bold">
                         <MeasurementValue value={value} />
                       </span>
                     </div>

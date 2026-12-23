@@ -600,8 +600,9 @@ export default function PrintMemoPage() {
                   {position > 0 && cutLine}
                   <div className={`memo-slip overflow-hidden rounded-lg ring-1 ${accent.ring}`}>
                     {/* One header row: what to make, for which order and customer, by when. */}
-                    {/* One size and font for the whole line; weight and colour tell the parts apart. */}
-                    <div className={`flex items-center gap-2 px-2 py-1 text-sm leading-snug ${accent.soft}`}>
+                    {/* One size and font for the whole line; weight and colour tell the parts apart.
+                        No part is broken or cut short: when the line is full, whole parts move down. */}
+                    <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 whitespace-nowrap px-2 py-1 text-sm leading-snug ${accent.soft}`}>
                       <span className="font-bold text-ink">{formatOrderNo(order)}</span>
                       {order.priority === "urgent" && (
                         <span className="inline-flex items-center gap-0.5 rounded bg-coral px-1.5 py-px font-bold text-white">
@@ -616,7 +617,8 @@ export default function PrintMemoPage() {
                       {item.quantity > 1 && (
                         <span className={`rounded-full px-1.5 py-px font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
                       )}
-                      <span className="min-w-0 truncate font-medium text-ink/80">
+                      {/* Cut short only if longer than the whole line. */}
+                      <span className="min-w-0 max-w-full truncate font-medium text-ink/80">
                         {customer?.name ?? "—"} · {customer?.phone ?? "—"}
                       </span>
                       <span className="ml-auto shrink-0 text-ink/80">
@@ -635,11 +637,13 @@ export default function PrintMemoPage() {
                           </div>
                         )}
                         {measurements.length > 0 && (
-                          <div className="mt-1 grid grid-cols-4 gap-1 sm:grid-cols-8">
+                          // Each box is as wide as its name and value (at least 17 mm), so nothing is cut
+                          // short or split; boxes that don't fit move to the next row.
+                          <div className="mt-1 flex flex-wrap gap-1">
                             {measurements.map(([label, value]) => (
-                              <div key={label} className={`rounded px-1.5 py-1 text-center ${accent.soft}`}>
-                                <p className="truncate text-xs font-semibold text-ink/70">{label}</p>
-                                <p className="text-xl font-bold leading-tight text-ink">
+                              <div key={label} className={`min-w-[17mm] rounded px-1.5 py-1 text-center ${accent.soft}`}>
+                                <p className="text-xs font-semibold text-ink/70">{label}</p>
+                                <p className="whitespace-nowrap text-xl font-bold leading-tight text-ink">
                                   <MeasurementValue value={value} />
                                 </p>
                               </div>
