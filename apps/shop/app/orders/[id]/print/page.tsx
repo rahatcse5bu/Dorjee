@@ -41,6 +41,7 @@ const SHEETS: Record<Sheet, { width: number; height: number; margin: number; lay
 };
 const isSheet = (paper: Paper): paper is Sheet => paper in SHEETS;
 const PAPER_KEY = "dorjee_memo_paper";
+const INK_KEY = "dorjee_memo_ink_saver";
 const PX_PER_MM = 96 / 25.4;
 /** Smallest print zoom used to fit a memo on one sheet; below this it prints on two. */
 const MIN_ZOOM = 0.8;
@@ -77,15 +78,23 @@ export default function PrintMemoPage() {
   const memoRef = useRef<HTMLDivElement>(null);
   // Print zoom: the sheet's scale, times a little more to fit a slightly-too-long memo on one sheet.
   const [memoZoom, setMemoZoom] = useState(1);
+  // Ink saver: the A4/A5 memo in black on white (receipts already are); remembered like the paper.
+  const [inkSaver, setInkSaver] = useState(false);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(PAPER_KEY) as Paper | null;
     if (saved && PAPERS.includes(saved)) setPaper(saved);
+    setInkSaver(window.localStorage.getItem(INK_KEY) === "1");
   }, []);
 
   function choosePaper(next: Paper) {
     setPaper(next);
     window.localStorage.setItem(PAPER_KEY, next);
+  }
+
+  function chooseInk(next: boolean) {
+    setInkSaver(next);
+    window.localStorage.setItem(INK_KEY, next ? "1" : "0");
   }
 
   // A receipt prints as one strip: the page is exactly as long as the receipt.
@@ -194,11 +203,11 @@ export default function PrintMemoPage() {
     return (
       <div className={`relative overflow-hidden px-4 py-3 ${c.band}`}>
         {/* Decorative thread loops and scissors */}
-        <svg className={`pointer-events-none absolute -right-6 -top-8 h-40 w-40 ${c.deco}`} viewBox="0 0 100 100" fill="none" aria-hidden>
+        <svg className={`memo-deco pointer-events-none absolute -right-6 -top-8 h-40 w-40 ${c.deco}`} viewBox="0 0 100 100" fill="none" aria-hidden>
           <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
           <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" />
         </svg>
-        <Scissors className={`pointer-events-none absolute bottom-2 right-40 h-14 w-14 -rotate-12 ${c.deco}`} aria-hidden />
+        <Scissors className={`memo-deco pointer-events-none absolute bottom-2 right-40 h-14 w-14 -rotate-12 ${c.deco}`} aria-hidden />
 
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3.5">
@@ -328,6 +337,24 @@ export default function PrintMemoPage() {
             </button>
           ))}
         </div>
+        {isSheet(paper) && (
+          <div role="radiogroup" aria-label={t("memo.colorMode")} className="flex rounded-xl border border-ink/15 bg-white p-1">
+            {[false, true].map((option) => (
+              <button
+                key={String(option)}
+                type="button"
+                role="radio"
+                aria-checked={inkSaver === option}
+                onClick={() => chooseInk(option)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  inkSaver === option ? "bg-teal text-white" : "text-ink/60 hover:text-ink"
+                }`}
+              >
+                {t(option ? "memo.inkSaver" : "memo.color")}
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className={btnPrimary} disabled={nothingToPrint} onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
           {t("common.print")}
@@ -412,7 +439,7 @@ export default function PrintMemoPage() {
       <div className="mx-auto w-full max-w-[var(--sheet-layout)] print:max-w-none" style={{ "--sheet-layout": `${SHEETS[paper].layout}mm` } as CSSProperties}>
         <div
           ref={memoRef}
-          className={`memo text-ink ${lang === "bn" ? "memo-bn" : ""}`}
+          className={`memo text-ink ${lang === "bn" ? "memo-bn" : ""} ${inkSaver ? "memo-ink" : ""}`}
           style={{ "--memo-zoom": memoZoom } as CSSProperties}
         >
         {/* Customer copy (has prices, so only for users who can see money) */}

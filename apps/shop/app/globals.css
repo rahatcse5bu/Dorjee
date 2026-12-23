@@ -188,3 +188,18 @@ main > section {
 
 /* Letter-spacing pulls Bangla letters apart, so a Bangla memo doesn't use it. */
 .memo-bn [class*="tracking-"] { letter-spacing: 0; }
+
+/* Ink saver memo: the same layout in black on white. Filled areas become thin
+   outlines, what colour used to mark (amount due, urgent, table head, slips) gets a
+   stronger one, and the decorations go. Greys stay, so the hierarchy reads the same. */
+.memo-ink,
+.memo-ink * {
+  background: transparent !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-ring-color: rgb(0 0 0 / 0.45) !important;
+}
+.memo-ink [class*="bg-"]:not([class*="ring-"]) { outline: 1px solid rgb(0 0 0 / 0.35); outline-offset: -1px; }
+.memo-ink :is(.bg-teal, .bg-coral, .bg-brass, .bg-violet-600, .bg-emerald-600) { outline: 1.5px solid #000; outline-offset: -1.5px; }
+.memo-ink :is([class*="text-teal"], [class*="text-coral"], [class*="text-brass"], [class*="text-violet"], [class*="text-emerald"], [class*="text-sky"], [class*="text-amber"], [class*="text-[#"], .text-white, [class*="text-white/"]) { color: #000 !important; }
+.memo-ink [class*="border-"]:not([class*="border-ink"]) { border-color: #000 !important; }
+.memo-ink :is(.memo-deco, .bg-gradient-to-r) { display: none; }
