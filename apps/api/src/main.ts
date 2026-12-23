@@ -10,6 +10,8 @@ async function bootstrap() {
   app.enableCors({
     origin: true,
     credentials: true,
+    // Lets browsers reuse a CORS check instead of asking before nearly every call (Chrome keeps it up to 2 hours).
+    maxAge: 86400,
   });
   app.setGlobalPrefix("api");
   app.useGlobalPipes(

@@ -1,8 +1,9 @@
 import { clearShopAuth } from "./auth";
 import { clearCustomerAuth } from "./customer-auth";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+/** In the browser, calls go through this site's /api (rewritten in next.config.mjs) instead of straight to the API. */
+export const API_BASE = API_URL ? (typeof window === "undefined" ? API_URL : "/api") : "http://localhost:4000/api";
 
 export class ApiError extends Error {
   constructor(

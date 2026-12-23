@@ -1,18 +1,18 @@
 /* Dorjee shop service worker.
  *
  * Deliberately conservative, because shop data must never be stale:
- *  - Only same-origin GET requests are handled. The API lives on another origin,
- *    so API calls (orders, customers, payments, auth) always go to the network.
+ *  - Only same-origin GET requests are handled, and never /api/ (proxied to the
+ *    API), so API calls (orders, customers, payments, auth) always go to the network.
  *  - /_next/static/* files are content-hashed and immutable: cache-first.
  *  - Icons and fonts: stale-while-revalidate.
  *  - Page navigations: network-first, started in parallel with the worker's own
- *    start-up (navigation preload). If the network is slow (over 3 s) the last
+ *    start-up (navigation preload). If the network is slow (over 1.5 s) the last
  *    copy of that page is shown while the fresh one is saved for next time; if
  *    the device is offline, the last copy or /offline.html. Pages are only the
  *    app shell: all shop data comes from the API, never from this cache.
  */
 const VERSION = "v2";
-const SLOW_NETWORK_MS = 3000;
+const SLOW_NETWORK_MS = 1500;
 const STATIC_CACHE = `dorjee-static-${VERSION}`;
 const PAGE_CACHE = `dorjee-pages-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -93,7 +93,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // API and third parties: untouched
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return; // API and third parties: untouched
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirstPage(event));
