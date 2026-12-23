@@ -261,7 +261,8 @@ export default function PrintMemoPage() {
         {icon}
         {label}
       </p>
-      <p className="mt-0.5 truncate text-sm font-bold text-ink">{value}</p>
+      {/* A long name wraps rather than being cut short. */}
+      <p className="mt-0.5 break-words text-sm font-bold leading-snug text-ink">{value}</p>
     </div>
   );
 
