@@ -18,6 +18,7 @@ import { PermissionsGuard, RequirePermission } from "../permissions/permissions.
 import { PermissionsService } from "../permissions/permissions.service";
 import { AddPaymentDto } from "./dto/add-payment.dto";
 import { CreateOrderDto } from "./dto/create-order.dto";
+import { OrderNumberingDto } from "./dto/order-numbering.dto";
 import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrdersService } from "./orders.service";
 
@@ -60,6 +61,19 @@ export class OrdersController {
     @Query("status") status?: string,
   ) {
     return this.present(user, shopId, await this.ordersService.list(shopId, { customerId, assignedTo, status }));
+  }
+
+  // Declared before ":orderId" so "numbering" isn't read as an order id.
+  @Get("numbering")
+  @RequirePermission(["orders", "view"])
+  numbering(@Param("shopId") shopId: string) {
+    return this.ordersService.numbering(shopId);
+  }
+
+  @Patch("numbering")
+  @RequirePermission(["settings", "manage"])
+  setNumbering(@Param("shopId") shopId: string, @Body() payload: OrderNumberingDto) {
+    return this.ordersService.setNumbering(shopId, payload);
   }
 
   @Get(":orderId")

@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, PackagePlus, Plus, RotateCcw, Search, UserPlus, X } from "lucide-react";
-import { apiRequest } from "../../lib/api";
+import { apiRequest, ApiError } from "../../lib/api";
 import { loadShopMessagingInfo } from "../../lib/messages";
 import { useI18n } from "../../lib/i18n";
 import {
@@ -146,6 +146,8 @@ export function NewOrderModal({
   const live = useRef(voiceForm);
   live.current = voiceForm;
 
+  // The order number typed on the form; null when the shop numbers orders automatically.
+  const [typedNo, setTypedNo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -163,6 +165,7 @@ export function NewOrderModal({
     setAdvanceMethod("cash");
     setNotes("");
     setPriority("normal");
+    setTypedNo(null);
     setSaveToProfile(can("customers", "manage"));
     setVoiceOpen(false);
     setVoiceIndex(-1);
@@ -172,6 +175,7 @@ export function NewOrderModal({
     setPickerOpen(!!reorder);
     void loadShopMessagingInfo(shopId, token).then((shop) => {
       if (shop?.defaultDeliveryDays != null) setDeliveryDate(defaultDeliveryDate(shop.defaultDeliveryDays));
+      if (shop?.orderNumbering === "custom") setTypedNo("");
     });
 
     void (async () => {
@@ -624,6 +628,7 @@ export function NewOrderModal({
             assignedTo: assignedTo || undefined,
             priority,
             notes: notes.trim() || undefined,
+            orderNo: typedNo ? Number(typedNo) : undefined,
             status: "confirmed",
           }),
         },
@@ -643,7 +648,11 @@ export function NewOrderModal({
 
       onCreated(order);
     } catch (err) {
-      setError(errorMessage(err, t("common.somethingWrong")));
+      setError(
+        err instanceof ApiError && err.status === 409
+          ? t("orderForm.orderNoTaken", { no: digits(typedNo ?? "") })
+          : errorMessage(err, t("common.somethingWrong")),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -996,6 +1005,22 @@ export function NewOrderModal({
 
         {/* Side panel: delivery, payment, totals */}
         <aside className="space-y-4">
+          {typedNo !== null && (
+            <div className="rounded-xl border border-ink/10 bg-paper/50 p-4">
+              <Field label={t("memo.orderNo")} hint={t("orderForm.orderNoHint")}>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={999999999}
+                  step={1}
+                  className={inputClass}
+                  value={typedNo}
+                  onChange={(e) => setTypedNo(e.target.value)}
+                />
+              </Field>
+            </div>
+          )}
           {/* Switched-off fields keep their defaults: normal priority, default delivery date, no tailor, no notes. */}
           {(on("orderPriority") || on("orderDeliveryDate") || (on("orderAssignTailor") && staff.length > 0) || on("orderNotes")) && (
           <div className="space-y-3 rounded-xl border border-ink/10 bg-paper/50 p-4">

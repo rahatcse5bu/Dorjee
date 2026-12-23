@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomBytes } from "crypto";
 import { InjectModel } from "@nestjs/mongoose";
 import { FilterQuery, isValidObjectId, Model } from "mongoose";
@@ -6,6 +6,7 @@ import { AddPaymentDto } from "./dto/add-payment.dto";
 import { NotificationsService } from "../notifications/notifications.service";
 import { UsersService } from "../users/users.service";
 import { CreateOrderDto } from "./dto/create-order.dto";
+import { OrderNumberingDto } from "./dto/order-numbering.dto";
 import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrderCounter, OrderCounterDocument } from "./schemas/order-counter.schema";
 import { Order, OrderDocument } from "./schemas/order.schema";
@@ -114,6 +115,46 @@ export class OrdersService {
     return counter.seq;
   }
 
+  /** The highest number any of the shop's orders has, 0 with none. */
+  private async highestOrderNo(shopId: string) {
+    const top = await this.orderModel.findOne({ shopId, orderNo: { $ne: null } }).sort({ orderNo: -1 }).select("orderNo").lean();
+    return top?.orderNo ?? 0;
+  }
+
+  /** A number the shop typed: it must be free, and the automatic count moves past it. */
+  private async takeOrderNo(shopId: string, orderNo: number) {
+    // shortcut: two orders saved at the same moment with the same typed number can both pass; add a unique index if that happens.
+    if (await this.orderModel.exists({ shopId, orderNo })) {
+      throw new ConflictException(`Order number ${orderNo} is already used`);
+    }
+    await this.counterModel.updateOne({ shopId }, { $max: { seq: orderNo } }, { upsert: true });
+    return orderNo;
+  }
+
+  /** How the shop numbers orders, the number the next one gets, and the lowest it may be set to. */
+  async numbering(shopId: string) {
+    await this.backfillOrderNumbers(shopId);
+    const [shop, counter, highest] = await Promise.all([
+      this.shopModel.findById(shopId).select("orderNumbering").lean(),
+      this.counterModel.findOne({ shopId }).lean(),
+      this.highestOrderNo(shopId),
+    ]);
+    return { mode: shop?.orderNumbering === "custom" ? "custom" : "auto", next: (counter?.seq ?? 0) + 1, lowest: highest + 1 };
+  }
+
+  async setNumbering(shopId: string, dto: OrderNumberingDto) {
+    if (dto.next !== undefined) {
+      await this.backfillOrderNumbers(shopId);
+      const highest = await this.highestOrderNo(shopId);
+      if (dto.next <= highest) {
+        throw new BadRequestException(`The next order number must be more than ${highest}, the highest one in use`);
+      }
+      await this.counterModel.updateOne({ shopId }, { $set: { seq: dto.next - 1 } }, { upsert: true });
+    }
+    if (dto.mode) await this.shopModel.updateOne({ _id: shopId }, { $set: { orderNumbering: dto.mode } });
+    return this.numbering(shopId);
+  }
+
   // Orders created before order numbers existed get numbered oldest-first.
   private async backfillOrderNumbers(shopId: string) {
     const unnumbered = await this.orderModel
@@ -162,9 +203,11 @@ export class OrdersService {
 
     await this.assertAssignable(shopId, payload.assignedTo);
     await this.backfillOrderNumbers(shopId);
-    const orderNo = await this.nextOrderNo(shopId);
+    const { advance: _advance, advanceMethod, orderNo: typedNo, ...orderFields } = payload;
+    // A typed number counts only while the shop numbers orders itself.
+    const custom = typedNo !== undefined && (await this.shopModel.exists({ _id: shopId, orderNumbering: "custom" }));
+    const orderNo = custom ? await this.takeOrderNo(shopId, typedNo) : await this.nextOrderNo(shopId);
     const status = payload.status ?? "draft";
-    const { advance: _advance, advanceMethod, ...orderFields } = payload;
 
     const order = await this.orderModel.create({
       ...orderFields,

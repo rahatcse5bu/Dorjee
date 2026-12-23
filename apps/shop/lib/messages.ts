@@ -79,6 +79,7 @@ export interface ShopMessagingInfo {
   ownerPhone?: string;
   messageTemplates?: MessageTemplates;
   defaultDeliveryDays?: number;
+  orderNumbering?: "auto" | "custom";
 }
 
 // Read once per page load; Settings clears it after saving new wording.

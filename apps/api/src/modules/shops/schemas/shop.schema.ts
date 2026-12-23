@@ -95,6 +95,11 @@ export class Shop {
   @Prop({ default: "off" })
   facebookMemo!: string;
 
+  // How new orders get their number: "auto" (the next one) or "custom"
+  // (typed on the order form; left empty, the next one).
+  @Prop({ default: "auto" })
+  orderNumbering!: string;
+
   // The owner's drawn signature for the customer's memo, as SVG path text; empty means none.
   @Prop()
   signature?: string;

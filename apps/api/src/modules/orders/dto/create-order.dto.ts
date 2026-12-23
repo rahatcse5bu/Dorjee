@@ -4,12 +4,14 @@ import {
   IsArray,
   IsDateString,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsObject,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -86,6 +88,13 @@ class CreateOrderItemDto {
 }
 
 export class CreateOrderDto {
+  // Typed by the shop when it numbers orders itself; otherwise ignored.
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(999_999_999)
+  orderNo?: number;
+
   @IsOptional()
   @IsIn(ORDER_PRIORITIES)
   priority?: string;
