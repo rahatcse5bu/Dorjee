@@ -600,26 +600,27 @@ export default function PrintMemoPage() {
                   {position > 0 && cutLine}
                   <div className={`memo-slip overflow-hidden rounded-lg ring-1 ${accent.ring}`}>
                     {/* One header row: what to make, for which order and customer, by when. */}
-                    <div className={`flex items-center gap-2 px-2 py-1 ${accent.soft}`}>
-                      <span className="font-mono text-base font-bold text-ink">{formatOrderNo(order)}</span>
+                    {/* One size and font for the whole line; weight and colour tell the parts apart. */}
+                    <div className={`flex items-center gap-2 px-2 py-1 text-sm leading-snug ${accent.soft}`}>
+                      <span className="font-bold text-ink">{formatOrderNo(order)}</span>
                       {order.priority === "urgent" && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-coral px-1.5 py-px text-xs font-bold text-white">
+                        <span className="inline-flex items-center gap-0.5 rounded bg-coral px-1.5 py-px font-bold text-white">
                           <Zap className="h-2.5 w-2.5 fill-current" />
                           {t("priority.urgent")}
                         </span>
                       )}
-                      <span className={`flex items-center gap-1 text-lg font-bold ${accent.text}`}>
+                      <span className={`flex items-center gap-1 font-bold ${accent.text}`}>
                         <Ruler className="h-4 w-4" />
                         {item.clothType}
                       </span>
                       {item.quantity > 1 && (
-                        <span className={`rounded-full px-1.5 py-px text-xs font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
+                        <span className={`rounded-full px-1.5 py-px font-bold text-white ${accent.bar}`}>× {num(item.quantity)}</span>
                       )}
-                      <span className="min-w-0 truncate text-xs text-ink/70">
+                      <span className="min-w-0 truncate font-medium text-ink/80">
                         {customer?.name ?? "—"} · {customer?.phone ?? "—"}
                       </span>
-                      <span className="ml-auto shrink-0 text-xs text-ink/70">
-                        <span className={`mr-1 text-[10px] font-bold uppercase tracking-wider ${accent.text}`}>{t("memo.tailorCopy")}</span>
+                      <span className="ml-auto shrink-0 text-ink/80">
+                        <span className={`mr-1.5 font-bold ${accent.text}`}>{t("memo.tailorCopy")}</span>
                         {t("memo.delivery")}: <span className="font-semibold text-ink">{date(order.deliveryDate)}</span>
                       </span>
                     </div>
