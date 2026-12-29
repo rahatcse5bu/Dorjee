@@ -414,7 +414,7 @@ export default function OrderDetailPage() {
                   className="inline-flex items-center gap-1.5 text-sm font-medium text-teal hover:underline"
                   onClick={() => {
                     setItemsError("");
-                    setEditingItems(pastItemsOf(order).map(({ item, keys }) => ({ ...itemToDraft(item, catalog), sourceKey: keys[0] })));
+                    setEditingItems(pastItemsOf(order).map(({ item, keys }) => ({ ...itemToDraft(item, catalog, !on("orderFabricPerPiece")), sourceKey: keys[0] })));
                   }}
                 >
                   <Pencil className="h-3.5 w-3.5" />

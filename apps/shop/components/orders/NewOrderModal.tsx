@@ -82,8 +82,8 @@ const VOICE_ITEM_KINDS = new Set<VoiceAction["kind"]>([
   "clothType", "measure", "otherType", "making", "fabricPrice", "qty", "mtype", "fabricSource", "fabric", "color", "style",
 ]);
 
-const pastToDraft = ({ item, keys }: PastItem, catalog: Catalog, customer: Customer | null): DraftItem => ({
-  ...itemToDraft({ ...item, measurements: reorderMeasurements(catalog, customer, item) }, catalog),
+const pastToDraft = ({ item, keys }: PastItem, catalog: Catalog, customer: Customer | null, fabricTotal: boolean): DraftItem => ({
+  ...itemToDraft({ ...item, measurements: reorderMeasurements(catalog, customer, item) }, catalog, fabricTotal),
   sourceKey: keys[0],
 });
 
@@ -233,7 +233,7 @@ export function NewOrderModal({
     setActiveIndex(-1);
     if (opening && reorder) {
       // One order starts with its items selected; "all" starts empty for the user to pick.
-      setItems(reorderFrom ? pastItemsOf(reorderFrom).map((past) => pastToDraft(past, cat, next)) : []);
+      setItems(reorderFrom ? pastItemsOf(reorderFrom).map((past) => pastToDraft(past, cat, next, !on("orderFabricPerPiece"))) : []);
       return;
     }
     setItems([newDraftItem(cat, next, cat.clothTypes[0] ?? "")]);
@@ -253,7 +253,7 @@ export function NewOrderModal({
   const isPicked = (past: PastItem) => items.some((d) => d.sourceKey && past.keys.includes(d.sourceKey));
 
   function addPastItems(list: PastItem[]) {
-    const drafts = list.filter((past) => !isPicked(past)).map((past) => pastToDraft(past, catalog, customer));
+    const drafts = list.filter((past) => !isPicked(past)).map((past) => pastToDraft(past, catalog, customer, !on("orderFabricPerPiece")));
     if (drafts.length) setItems(isUntouchedBlank(items) ? drafts : [...items, ...drafts]);
   }
 

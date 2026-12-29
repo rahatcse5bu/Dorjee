@@ -59,7 +59,8 @@ export function newDraftItem(catalog: Catalog, customer: Customer | null | undef
   };
 }
 
-export function itemToDraft(item: OrderItem, catalog: Catalog): DraftItem {
+/** A saved item as a form item; `fabricTotal` shows its per-piece fabric price as the total for all pieces. */
+export function itemToDraft(item: OrderItem, catalog: Catalog, fabricTotal = false): DraftItem {
   return {
     clothType: item.clothType,
     ...(() => {
@@ -67,9 +68,9 @@ export function itemToDraft(item: OrderItem, catalog: Catalog): DraftItem {
       const str = (n?: number) => (n === undefined || n === null ? "" : String(n));
       return {
         making: item.price === undefined ? "" : str(parts.making),
-        fabricPrice: parts.fabric ? str(parts.fabric) : "",
         // Saved orders hold the price per piece.
-        fabricTotal: false,
+        fabricPrice: parts.fabric ? str(fabricTotal ? round2(parts.fabric * (item.quantity || 1)) : parts.fabric) : "",
+        fabricTotal,
         fabricQty: str(parts.fabricQty),
         fabricRate: str(parts.fabricRate),
       };
