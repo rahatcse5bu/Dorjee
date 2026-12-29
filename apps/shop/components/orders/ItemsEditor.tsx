@@ -425,9 +425,19 @@ export function ItemsEditor({
 
             {(Number(item.making) > 0 || fabricPrice > 0) && (
               <p className="mt-1.5 text-right text-[11px] text-ink/55">
-                {t("price.making")} {money(Number(item.making) || 0)}
-                {fabricPrice > 0 && <> + {t("price.fabricShort")} {money(fabricPrice)}</>}
-                {(Number(item.quantity) || 1) > 1 && <> · × {item.quantity}</>}
+                {asTotal && pieces > 1 ? (
+                  // Read the way it was typed: making × pieces, plus the fabric total.
+                  <>
+                    {t("price.making")} {money(Number(item.making) || 0)} × {digits(String(pieces))}
+                    {fabricPrice > 0 && <> + {t("price.fabricShort")} {money(Number(item.fabricPrice) || 0)}</>}
+                  </>
+                ) : (
+                  <>
+                    {t("price.making")} {money(Number(item.making) || 0)}
+                    {fabricPrice > 0 && <> + {t("price.fabricShort")} {money(fabricPrice)}</>}
+                    {pieces > 1 && <> · × {item.quantity}</>}
+                  </>
+                )}
               </p>
             )}
 
