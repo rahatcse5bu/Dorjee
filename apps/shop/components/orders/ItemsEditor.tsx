@@ -68,6 +68,8 @@ export function itemToDraft(item: OrderItem, catalog: Catalog): DraftItem {
       return {
         making: item.price === undefined ? "" : str(parts.making),
         fabricPrice: parts.fabric ? str(parts.fabric) : "",
+        // Saved orders hold the price per piece.
+        fabricTotal: false,
         fabricQty: str(parts.fabricQty),
         fabricRate: str(parts.fabricRate),
       };
@@ -215,7 +217,9 @@ export function ItemsEditor({
         const lineTotal = draftUnitPrice(item) * (Number(item.quantity) || 1);
         const byLength = filled(item.fabricQty) && filled(item.fabricRate);
         const pieces = Number(item.quantity) || 1;
-        const asTotal = !!item.fabricTotal && !byLength;
+        // Until set on the item, the shop's setting decides.
+        const fabricTotal = item.fabricTotal ?? !on("orderFabricPerPiece");
+        const asTotal = fabricTotal && !byLength;
         return (
           <div
             key={index}
@@ -412,7 +416,7 @@ export function ItemsEditor({
                     step={0.01}
                     value={byLength ? String(fabricPrice) : item.fabricPrice}
                     // Typing a full price replaces yards × rate.
-                    onChange={(e) => update(index, { fabricPrice: e.target.value, fabricQty: "", fabricRate: "" })}
+                    onChange={(e) => update(index, { fabricPrice: e.target.value, fabricTotal, fabricQty: "", fabricRate: "" })}
                   />
                 </div>
               </div>
