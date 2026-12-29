@@ -334,14 +334,20 @@ export function ItemsEditor({
               <div className="mt-2 rounded-lg bg-brass/[0.06] p-2.5 ring-1 ring-inset ring-brass/15">
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <span className="text-[11px] font-semibold text-[#8a5f28]">{t("price.fabric")}</span>
-                  <span className="text-[10px] text-ink/45">{t("price.fabricHint")}</span>
+                  {on("orderFabricYards") && <span className="text-[10px] text-ink/45">{t("price.fabricHint")}</span>}
                 </div>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto_1.2fr] items-center gap-x-1.5 gap-y-0.5">
-                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.yards")}</span>
-                  <span />
-                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.rate")}</span>
-                  <span />
+                <div className={`grid items-center gap-x-1.5 gap-y-0.5 ${on("orderFabricYards") ? "grid-cols-[1fr_auto_1fr_auto_1.2fr]" : "grid-cols-1 sm:max-w-xs"}`}>
+                  {on("orderFabricYards") && (
+                    <>
+                      <span className="truncate text-[10px] font-medium text-ink/50">{t("price.yards")}</span>
+                      <span />
+                      <span className="truncate text-[10px] font-medium text-ink/50">{t("price.rate")}</span>
+                      <span />
+                    </>
+                  )}
                   <span className="truncate text-[10px] font-medium text-ink/50">{t("price.fabric")} ({t("price.perPiece")})</span>
+                  {on("orderFabricYards") && (
+                  <>
                   <input
                     className={`${inputClass} py-2`}
                     aria-label={t("price.yards")}
@@ -366,6 +372,8 @@ export function ItemsEditor({
                     onChange={(e) => update(index, { fabricRate: e.target.value })}
                   />
                   <span className="text-xs text-ink/40">=</span>
+                  </>
+                  )}
                   <input
                     className={`${inputClass} py-2 font-semibold ${byLength ? "bg-ink/[0.03]" : ""}`}
                     aria-label={t("price.fabric")}

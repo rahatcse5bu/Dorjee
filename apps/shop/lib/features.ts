@@ -28,6 +28,7 @@ export const FEATURE_GROUPS = [
       { key: "orderAdvance", label: "features.orderAdvance", hint: "features.hint.orderAdvance" },
       { key: "orderQuantity", label: "orderForm.qty", hint: "features.hint.orderQuantity" },
       { key: "orderFabricPrice", label: "price.fabric", hint: "features.hint.orderFabricPrice" },
+      { key: "orderFabricYards", label: "features.orderFabricYards", hint: "features.hint.orderFabricYards", parent: "orderFabricPrice" },
       { key: "orderMeasurementType", label: "mtype.label", hint: "features.hint.orderMeasurementType" },
       { key: "orderFabricDetails", label: "item.fabricStyle", hint: "features.hint.orderFabricDetails" },
       { key: "orderFabricSource", label: "item.fabricSource", hint: "features.hint.notAsked", parent: "orderFabricDetails" },

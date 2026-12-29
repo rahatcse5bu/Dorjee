@@ -21,6 +21,7 @@ export const FEATURES = [
   "orderAdvance",
   "orderQuantity",
   "orderFabricPrice",
+  "orderFabricYards",
   "orderMeasurementType",
   "orderFabricDetails",
   "orderFabricSource",
@@ -39,6 +40,7 @@ export const PERMISSION_FEATURES = ["inventory", "reports", "staff"] as const;
 
 /** Fields inside "Fabric & style": off with it, whatever their own switch says. */
 const PARENTS: Partial<Record<Feature, Feature>> = {
+  orderFabricYards: "orderFabricPrice",
   orderFabricSource: "orderFabricDetails",
   orderFabricName: "orderFabricDetails",
   orderFabricColor: "orderFabricDetails",

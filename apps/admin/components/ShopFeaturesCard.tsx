@@ -30,6 +30,7 @@ const GROUPS = [
       { key: "orderAdvance", label: "Advance payment", hint: "Off: none" },
       { key: "orderQuantity", label: "Quantity", hint: "Off: 1 piece" },
       { key: "orderFabricPrice", label: "Fabric price", hint: "Off: making charge only" },
+      { key: "orderFabricYards", label: "Yards × rate", hint: "Off: full fabric price only", parent: "orderFabricPrice" },
       { key: "orderMeasurementType", label: "Measurement type", hint: "Off: taken from the body" },
       { key: "orderFabricDetails", label: "Fabric & style", hint: "Off: none of the four below" },
       { key: "orderFabricSource", label: "Fabric from", hint: "Off: customer's or shop's isn't asked", parent: "orderFabricDetails" },
