@@ -448,7 +448,7 @@ export function NewOrderModal({
           if (!on("orderFabricPrice")) off("fabricPrice", t("price.fabric"));
           else {
             // A price said outright replaces yards × rate, and means the shop's fabric.
-            patch({ fabricPrice: String(a.value), fabricQty: "", fabricRate: "", fabricSource: item.fabricSource === "customer" ? "shop" : item.fabricSource });
+            patch({ fabricPrice: String(a.value), fabricTotal: false, fabricQty: "", fabricRate: "", fabricSource: item.fabricSource === "customer" ? "shop" : item.fabricSource });
             say(`fabricPrice:${at}`, `${t("price.fabric")} ${money(a.value)}`);
           }
           break;

@@ -27,6 +27,8 @@ export interface DraftItem {
   making: string;
   /** Fabric price per piece; worked out from yards × rate when both are filled. */
   fabricPrice: string;
+  /** The typed fabric price is for all pieces together, not each one. Form only; orders store per piece. */
+  fabricTotal?: boolean;
   fabricQty: string;
   fabricRate: string;
   quantity: string;
@@ -107,11 +109,12 @@ export function retarget(item: DraftItem, clothType: string, catalog: Catalog, c
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const filled = (v: string) => v.trim() !== "";
 
-/** Yards × rate when both are filled, otherwise the fabric price typed in (0 when empty). */
-export function draftFabricPrice(d: Pick<DraftItem, "fabricPrice" | "fabricQty" | "fabricRate" | "fabricSource">) {
+/** Fabric price per piece: yards × rate when both are filled, otherwise the price typed in (a total is split over the pieces). */
+export function draftFabricPrice(d: Pick<DraftItem, "fabricPrice" | "fabricTotal" | "fabricQty" | "fabricRate" | "fabricSource" | "quantity">) {
   if (d.fabricSource === "customer") return 0;
   if (filled(d.fabricQty) && filled(d.fabricRate)) return round2(Number(d.fabricQty) * Number(d.fabricRate));
-  return filled(d.fabricPrice) ? Number(d.fabricPrice) : 0;
+  if (!filled(d.fabricPrice)) return 0;
+  return d.fabricTotal ? round2(Number(d.fabricPrice) / (Number(d.quantity) || 1)) : Number(d.fabricPrice);
 }
 
 /** Price per piece: making charge + fabric. */
@@ -185,7 +188,7 @@ export function ItemsEditor({
   /** Tapping into an item makes it the one voice fills. */
   onActivate?: (index: number) => void;
 }) {
-  const { t, money } = useI18n();
+  const { t, money, digits } = useI18n();
   const { can, on } = usePermissions();
   const canAddType = can("catalog", "manage") && !!onCatalogChange;
   // The item whose "new cloth type" form is open.
@@ -211,6 +214,8 @@ export function ItemsEditor({
         const fabricPrice = draftFabricPrice(item);
         const lineTotal = draftUnitPrice(item) * (Number(item.quantity) || 1);
         const byLength = filled(item.fabricQty) && filled(item.fabricRate);
+        const pieces = Number(item.quantity) || 1;
+        const asTotal = !!item.fabricTotal && !byLength;
         return (
           <div
             key={index}
@@ -335,6 +340,29 @@ export function ItemsEditor({
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <span className="text-[11px] font-semibold text-[#8a5f28]">{t("price.fabric")}</span>
                   {on("orderFabricYards") && <span className="text-[10px] text-ink/45">{t("price.fabricHint")}</span>}
+                  {pieces > 1 && !byLength && (
+                    <div role="radiogroup" aria-label={t("price.fabric")} className="ml-auto flex gap-0.5 rounded-lg bg-white p-0.5 ring-1 ring-inset ring-brass/20">
+                      {[false, true].map((total) => (
+                        <button
+                          key={String(total)}
+                          type="button"
+                          role="radio"
+                          aria-checked={asTotal === total}
+                          // The amount is converted, so the price stays the same when switching.
+                          onClick={() =>
+                            asTotal !== total &&
+                            update(index, {
+                              fabricTotal: total,
+                              fabricPrice: filled(item.fabricPrice) ? String(round2(total ? Number(item.fabricPrice) * pieces : Number(item.fabricPrice) / pieces)) : "",
+                            })
+                          }
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${asTotal === total ? "bg-brass text-white" : "text-ink/55"}`}
+                        >
+                          {total ? t("price.allPieces", { n: digits(String(pieces)) }) : t("price.perPiece")}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className={`grid items-center gap-x-1.5 gap-y-0.5 ${on("orderFabricYards") ? "grid-cols-[1fr_auto_1fr_auto_1.2fr]" : "grid-cols-1 sm:max-w-xs"}`}>
                   {on("orderFabricYards") && (
@@ -345,7 +373,7 @@ export function ItemsEditor({
                       <span />
                     </>
                   )}
-                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.fabric")} ({t("price.perPiece")})</span>
+                  <span className="truncate text-[10px] font-medium text-ink/50">{t("price.fabric")} ({asTotal ? t("price.allPieces", { n: digits(String(pieces)) }) : t("price.perPiece")})</span>
                   {on("orderFabricYards") && (
                   <>
                   <input
