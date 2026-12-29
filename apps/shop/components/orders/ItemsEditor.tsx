@@ -374,9 +374,9 @@ export function ItemsEditor({
                     inputMode="decimal"
                     min={0}
                     step={0.01}
-                    readOnly={byLength}
                     value={byLength ? String(fabricPrice) : item.fabricPrice}
-                    onChange={(e) => update(index, { fabricPrice: e.target.value })}
+                    // Typing a full price replaces yards × rate.
+                    onChange={(e) => update(index, { fabricPrice: e.target.value, fabricQty: "", fabricRate: "" })}
                   />
                 </div>
               </div>
