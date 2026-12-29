@@ -345,7 +345,7 @@ export function ItemsEditor({
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <span className="text-[11px] font-semibold text-[#8a5f28]">{t("price.fabric")}</span>
                   {on("orderFabricYards") && <span className="text-[10px] text-ink/45">{t("price.fabricHint")}</span>}
-                  {pieces > 1 && !byLength && (
+                  {pieces > 1 && !byLength && on("orderFabricPriceTabs") && (
                     <div role="radiogroup" aria-label={t("price.fabric")} className="ml-auto flex gap-0.5 rounded-lg bg-white p-0.5 ring-1 ring-inset ring-brass/20">
                       {[false, true].map((total) => (
                         <button

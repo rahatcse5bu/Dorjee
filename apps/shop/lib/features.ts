@@ -30,6 +30,7 @@ export const FEATURE_GROUPS = [
       { key: "orderFabricPrice", label: "price.fabric", hint: "features.hint.orderFabricPrice" },
       { key: "orderFabricYards", label: "features.orderFabricYards", hint: "features.hint.orderFabricYards", parent: "orderFabricPrice" },
       { key: "orderFabricPerPiece", label: "features.orderFabricPerPiece", hint: "features.hint.orderFabricPerPiece", parent: "orderFabricPrice" },
+      { key: "orderFabricPriceTabs", label: "features.orderFabricPriceTabs", hint: "features.hint.orderFabricPriceTabs", parent: "orderFabricPrice" },
       { key: "orderMeasurementType", label: "mtype.label", hint: "features.hint.orderMeasurementType" },
       { key: "orderFabricDetails", label: "item.fabricStyle", hint: "features.hint.orderFabricDetails" },
       { key: "orderFabricSource", label: "item.fabricSource", hint: "features.hint.notAsked", parent: "orderFabricDetails" },

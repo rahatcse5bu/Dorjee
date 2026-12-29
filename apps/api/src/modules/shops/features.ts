@@ -23,6 +23,7 @@ export const FEATURES = [
   "orderFabricPrice",
   "orderFabricYards",
   "orderFabricPerPiece",
+  "orderFabricPriceTabs",
   "orderMeasurementType",
   "orderFabricDetails",
   "orderFabricSource",
@@ -43,6 +44,7 @@ export const PERMISSION_FEATURES = ["inventory", "reports", "staff"] as const;
 const PARENTS: Partial<Record<Feature, Feature>> = {
   orderFabricYards: "orderFabricPrice",
   orderFabricPerPiece: "orderFabricPrice",
+  orderFabricPriceTabs: "orderFabricPrice",
   orderFabricSource: "orderFabricDetails",
   orderFabricName: "orderFabricDetails",
   orderFabricColor: "orderFabricDetails",
